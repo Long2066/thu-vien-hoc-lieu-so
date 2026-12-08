@@ -11,6 +11,7 @@ import type {
   ThptSubject,
   UserRecord,
   VoucherRecord,
+  WalletTransaction,
 } from "@/types/library";
 import { SEED_DATABASE } from "./seed-data";
 import { hashPassword, isAdminEmail } from "./auth";
@@ -320,13 +321,46 @@ export async function touchUserLastLogin(userId: string): Promise<void> {
 
 export async function updateUserAdmin(
   userId: string,
-  patch: { role?: "USER" | "ADMIN"; blocked?: boolean }
+  patch: {
+    role?: "USER" | "ADMIN";
+    blocked?: boolean;
+    walletDelta?: number;
+    walletNote?: string;
+  }
 ): Promise<UserRecord | null> {
   const db = await readDatabase();
   const user = db.users.find((u) => u.id === userId);
   if (!user) return null;
   if (patch.role) user.role = patch.role;
   if (typeof patch.blocked === "boolean") user.blocked = patch.blocked;
+  if (typeof patch.walletDelta === "number" && Number.isFinite(patch.walletDelta) && patch.walletDelta !== 0) {
+    const current = user.walletBalance || 0;
+    const nextBalance = Math.max(0, Math.round(current + patch.walletDelta));
+    const appliedDelta = nextBalance - current;
+    user.walletBalance = nextBalance;
+    if (!Array.isArray(db.walletTransactions)) {
+      db.walletTransactions = [];
+    }
+    const now = new Date().toISOString();
+    const tx: WalletTransaction = {
+      id: `wtx-adm-${Date.now()}`,
+      userId: user.id,
+      userEmail: user.email,
+      type: "ADMIN_ADJUST",
+      amount: appliedDelta,
+      balanceAfter: nextBalance,
+      status: "COMPLETED",
+      paymentMode: "MANUAL",
+      description:
+        patch.walletNote?.trim() ||
+        (appliedDelta > 0
+          ? "Quản trị viên cộng số dư vào ví"
+          : "Quản trị viên điều chỉnh giảm số dư ví"),
+      createdAt: now,
+      completedAt: now,
+    };
+    db.walletTransactions.unshift(tx);
+  }
   await writeDatabase(db);
   return user;
 }

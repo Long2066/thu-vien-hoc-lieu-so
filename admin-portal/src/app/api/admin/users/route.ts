@@ -8,13 +8,20 @@ export async function PATCH(req: Request) {
   }
   try {
     const body = await req.json();
-    const { userId, role, blocked } = body;
+    const { userId, role, blocked, walletDelta, walletNote } = body;
     if (!userId) {
       return NextResponse.json({ error: "Thiếu mã người dùng." }, { status: 400 });
     }
+    const parsedDelta =
+      typeof walletDelta === "number" && Number.isFinite(walletDelta)
+        ? Math.round(walletDelta)
+        : undefined;
+
     const updated = await updateUserAdmin(String(userId), {
       role: role === "ADMIN" || role === "USER" ? role : undefined,
       blocked: typeof blocked === "boolean" ? blocked : undefined,
+      walletDelta: parsedDelta,
+      walletNote: typeof walletNote === "string" ? walletNote : undefined,
     });
     if (!updated) {
       return NextResponse.json({ error: "Không tìm thấy người dùng." }, { status: 404 });

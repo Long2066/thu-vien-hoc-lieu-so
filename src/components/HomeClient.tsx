@@ -5,10 +5,8 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookMarked,
-  Eye,
+  Compass,
   GraduationCap,
-  Layers,
-  QrCode,
   Search,
   Send,
 } from "lucide-react";
@@ -33,8 +31,8 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     [resources]
   );
 
-  const [activeMode, setActiveMode] = useState<"thpt" | "dai-hoc">(
-    thptResources.length > 0 ? "thpt" : "dai-hoc"
+  const [activeMode, setActiveMode] = useState<"all" | "thpt" | "dai-hoc">(
+    "all"
   );
   const [query, setQuery] = useState("");
   const [selectedGrade, setSelectedGrade] = useState<number | "all">("all");
@@ -59,14 +57,19 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
   }, [uniResources]);
 
   const displayedResources = useMemo(() => {
-    const pool = activeMode === "thpt" ? thptResources : uniResources;
+    const pool =
+      activeMode === "all"
+        ? resources
+        : activeMode === "thpt"
+          ? thptResources
+          : uniResources;
     const q = normalizeVietnamese(query);
     return pool.filter((r) => {
       if (activeMode === "thpt") {
         if (selectedGrade !== "all" && r.grade !== selectedGrade) return false;
         if (selectedSubjectId !== "all" && r.subjectId !== selectedSubjectId)
           return false;
-      } else {
+      } else if (activeMode === "dai-hoc") {
         if (selectedStyle !== "all" && r.styleTag !== selectedStyle) return false;
       }
       if (!q) return true;
@@ -77,6 +80,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     });
   }, [
     activeMode,
+    resources,
     thptResources,
     uniResources,
     query,
@@ -100,7 +104,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          level: activeMode,
+          level: activeMode === "thpt" ? "thpt" : "dai-hoc",
           title: reqTitle,
           details: "",
           contact: reqContact,
@@ -128,28 +132,35 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
         <div className="pointer-events-none absolute inset-0 bg-modern-blue-grid" />
         <div className="pointer-events-none absolute -top-28 left-1/2 h-80 w-[680px] -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-500/20 via-sky-400/20 to-indigo-500/20 blur-3xl" />
 
-        <div className="relative mx-auto max-w-5xl px-4 pt-12 pb-12 sm:px-6 sm:pt-16 sm:pb-14 lg:px-8 text-center">
-          {/* Modern Glowing Status Pill */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-xs ring-1 ring-blue-500/20 backdrop-blur-md">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-600" />
-            </span>
-            <span>THPT KẾT NỐI TRI THỨC · SLIDE ĐẠI HỌC</span>
-          </div>
-
-          <h1 className="mt-5 font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
+        <div className="relative mx-auto max-w-5xl px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-14 lg:px-8 text-center">
+          <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
             Kho Slide &amp; Giáo án số{" "}
             <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-sky-500 bg-clip-text text-transparent">
               thế hệ mới.
             </span>
           </h1>
 
-          {/* Floating Glass Command Dock */}
-          <div className="mx-auto mt-8 max-w-3xl rounded-2xl bg-white/90 p-2 shadow-[0_20px_50px_-12px_rgba(37,99,235,0.18)] ring-1 ring-blue-500/20 backdrop-blur-xl">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              {/* Electric Blue Segmented Mode Switcher */}
-              <div className="grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
+          {/* Unified Single Menu + Search Command Dock */}
+          <div className="mx-auto mt-8 max-w-4xl rounded-2xl bg-white/90 p-2 shadow-[0_20px_50px_-12px_rgba(37,99,235,0.18)] ring-1 ring-blue-500/20 backdrop-blur-xl">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center">
+              {/* 3-Tab Unified Menu Switcher */}
+              <div className="grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMode("all");
+                    setQuery("");
+                  }}
+                  className={cn(
+                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
+                    activeMode === "all"
+                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md shadow-blue-600/25"
+                      : "text-slate-600 hover:text-blue-700"
+                  )}
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  Khám phá
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -157,7 +168,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
                     setQuery("");
                   }}
                   className={cn(
-                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all",
+                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
                     activeMode === "thpt"
                       ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md shadow-blue-600/25"
                       : "text-slate-600 hover:text-blue-700"
@@ -173,7 +184,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
                     setQuery("");
                   }}
                   className={cn(
-                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all",
+                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
                     activeMode === "dai-hoc"
                       ? "bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/25"
                       : "text-slate-600 hover:text-blue-700"
@@ -194,28 +205,14 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
                   placeholder={
                     activeMode === "thpt"
                       ? "Tìm bài học KNTT: Toán 12, Vật lý 11, Tràng giang..."
-                      : "Tìm nhanh Slide: Khóa luận, NCKH, Bento, Pitch Deck..."
+                      : activeMode === "dai-hoc"
+                        ? "Tìm nhanh Slide: Khóa luận, NCKH, Bento, Pitch Deck..."
+                        : "Tìm nhanh Slide, Giáo án THPT & Đại học..."
                   }
                   className="min-h-[44px] w-full rounded-xl bg-transparent pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-blue-50/40 focus:outline-none"
                 />
               </div>
             </div>
-          </div>
-
-          {/* 3 Ultra-Crisp Glass Feature Chips (No Wordy Paragraphs!) */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-slate-600">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3.5 py-1.5 ring-1 ring-blue-900/[0.07] backdrop-blur-md">
-              <Layers className="h-3.5 w-3.5 text-blue-600" />
-              PPTX · DOCX · Canva
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3.5 py-1.5 ring-1 ring-blue-900/[0.07] backdrop-blur-md">
-              <Eye className="h-3.5 w-3.5 text-blue-600" />
-              Lật xem trực tiếp
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3.5 py-1.5 ring-1 ring-blue-900/[0.07] backdrop-blur-md">
-              <QrCode className="h-3.5 w-3.5 text-blue-600" />
-              VietQR PayOS 3 giây
-            </span>
           </div>
         </div>
       </section>
@@ -224,7 +221,16 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Clean Dedicated Filter Bar */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          {activeMode === "thpt" ? (
+          {activeMode === "all" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg font-bold text-slate-900">
+                Tất cả học liệu
+              </h2>
+              <span className="rounded-lg bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-blue-700 tabular-nums">
+                {displayedResources.length}
+              </span>
+            </div>
+          ) : activeMode === "thpt" ? (
             <div className="flex flex-wrap items-center gap-2">
               {([
                 { value: "all", label: "Tất cả lớp" },
@@ -292,13 +298,15 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
             </div>
           )}
 
-          <Link
-            href={activeMode === "thpt" ? "/thpt" : "/dai-hoc"}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-xl bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 ring-1 ring-blue-500/15 transition hover:bg-blue-600 hover:text-white"
-          >
-            {activeMode === "thpt" ? "Cây bài học KNTT" : "Mở toàn kho Đại học"}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {activeMode !== "all" && (
+            <Link
+              href={activeMode === "thpt" ? "/thpt" : "/dai-hoc"}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-xl bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 ring-1 ring-blue-500/15 transition hover:bg-blue-600 hover:text-white"
+            >
+              {activeMode === "thpt" ? "Cây bài học KNTT" : "Mở toàn kho Đại học"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
 
         {/* 3-Column Bento-Glass Gallery */}

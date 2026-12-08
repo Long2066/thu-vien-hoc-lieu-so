@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPayOSConfig, verifyPayOSWebhookSignature } from "@/lib/payos";
-import { markOrderPaid } from "@/lib/store";
+import { completeWalletTopup, markOrderPaid } from "@/lib/store";
 
 export async function POST(req: Request) {
   try {
@@ -31,7 +31,10 @@ export async function POST(req: Request) {
     const isSuccess = code === "00" || success === true;
 
     if (isSuccess && Number.isFinite(orderCode) && orderCode > 0) {
-      await markOrderPaid(orderCode);
+      const paidOrder = await markOrderPaid(orderCode);
+      if (!paidOrder) {
+        await completeWalletTopup(orderCode);
+      }
     }
 
     return NextResponse.json({ success: true });

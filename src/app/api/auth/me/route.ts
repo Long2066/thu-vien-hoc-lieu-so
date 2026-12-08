@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getServerSession, isGoogleOAuthConfigured } from "@/lib/auth";
-import { findUserByEmail, getPaidOrdersByEmail } from "@/lib/store";
+import {
+  findUserByEmail,
+  getAllOrdersByEmail,
+  getPaidOrdersByEmail,
+  getUserWalletTransactions,
+} from "@/lib/store";
 
 export async function GET() {
   const session = await getServerSession();
@@ -11,23 +16,29 @@ export async function GET() {
       user: null,
       googleOAuthConfigured,
       syncedOrders: [],
+      allOrders: [],
+      walletTransactions: [],
     });
-    // Clean up legacy shared cookie if present
     res.cookies.set("hls_session", "", { path: "/", maxAge: 0 });
     return res;
   }
 
-  // Refresh latest role/block status from DB
   const dbUser = await findUserByEmail(session.email);
   if (dbUser?.blocked) {
     return NextResponse.json({
       user: null,
       googleOAuthConfigured,
       syncedOrders: [],
+      allOrders: [],
+      walletTransactions: [],
     });
   }
 
-  const syncedOrders = await getPaidOrdersByEmail(session.email);
+  const [syncedOrders, allOrders, walletTransactions] = await Promise.all([
+    getPaidOrdersByEmail(session.email),
+    getAllOrdersByEmail(session.email),
+    getUserWalletTransactions(dbUser?.id || session.id, session.email),
+  ]);
 
   return NextResponse.json({
     user: dbUser
@@ -36,11 +47,26 @@ export async function GET() {
           name: dbUser.name,
           email: dbUser.email,
           avatar: dbUser.avatar,
+          phone: dbUser.phone || "",
+          occupation: dbUser.occupation || "other",
+          organization: dbUser.organization || "",
+          walletBalance: dbUser.walletBalance || 0,
+          hasPassword: Boolean(dbUser.passwordHash),
+          savedResourceIds: Array.isArray(dbUser.savedResourceIds)
+            ? dbUser.savedResourceIds
+            : [],
           provider: dbUser.provider,
           role: dbUser.role,
         }
-      : session,
+      : {
+          ...session,
+          walletBalance: 0,
+          hasPassword: session.provider === "email",
+          savedResourceIds: [],
+        },
     googleOAuthConfigured,
     syncedOrders,
+    allOrders,
+    walletTransactions,
   });
 }

@@ -120,6 +120,9 @@ export interface OrderItem {
   level: LevelKey;
   kind: ResourceKind;
   formats: ResourceFormat[];
+  maxDownloads?: number;
+  downloadsUsed?: number;
+  lastDownloadedAt?: string;
 }
 
 export interface OrderRecord {
@@ -133,7 +136,7 @@ export interface OrderRecord {
   discountAmount: number;
   totalAmount: number;
   status: "PENDING" | "PAID" | "CANCELLED";
-  paymentMode: "PAYOS_LIVE" | "PAYOS_DEMO" | "FREE";
+  paymentMode: "PAYOS_LIVE" | "PAYOS_DEMO" | "WALLET" | "FREE";
   payosCheckoutUrl?: string;
   payosQrCode?: string;
   payosAccountNumber?: string;
@@ -171,11 +174,41 @@ export interface SiteConfig {
   hotline: string;
 }
 
+export type UserOccupation = "teacher" | "student" | "other";
+
+export type WalletTxType = "TOPUP" | "PURCHASE" | "ADMIN_ADJUST" | "REFUND";
+export type WalletTxStatus = "PENDING" | "COMPLETED" | "CANCELLED";
+
+export interface WalletTransaction {
+  id: string;
+  orderCode?: number;
+  userId: string;
+  userEmail: string;
+  type: WalletTxType;
+  amount: number; // positive credit, negative debit
+  balanceAfter?: number;
+  status: WalletTxStatus;
+  paymentMode?: "PAYOS_LIVE" | "PAYOS_DEMO" | "WALLET" | "MANUAL";
+  description: string;
+  payosCheckoutUrl?: string;
+  payosQrCode?: string;
+  payosAccountNumber?: string;
+  payosAccountName?: string;
+  payosBin?: string;
+  createdAt: string;
+  completedAt?: string;
+}
+
 export interface UserRecord {
   id: string;
   name: string;
   email: string;
   avatar?: string;
+  phone?: string;
+  occupation?: UserOccupation;
+  organization?: string;
+  walletBalance?: number;
+  savedResourceIds?: string[];
   provider: "email" | "google";
   passwordHash?: string;
   role: "USER" | "ADMIN";
@@ -189,6 +222,12 @@ export interface SessionUser {
   name: string;
   email: string;
   avatar?: string;
+  phone?: string;
+  occupation?: UserOccupation;
+  organization?: string;
+  walletBalance?: number;
+  hasPassword?: boolean;
+  savedResourceIds?: string[];
   provider: "email" | "google";
   role: "USER" | "ADMIN";
 }
@@ -201,4 +240,5 @@ export interface LibraryDatabase {
   orders: OrderRecord[];
   vouchers: VoucherRecord[];
   requests: ResourceRequestRecord[];
+  walletTransactions?: WalletTransaction[];
 }

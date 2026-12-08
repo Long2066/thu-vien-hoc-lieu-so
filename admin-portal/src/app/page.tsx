@@ -2,6 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  getRedirectResult,
+  signInWithPopup,
+  signInWithRedirect,
+} from "firebase/auth";
+import { createGoogleAuthProvider, getFirebaseAuth } from "@/lib/firebase";
+import {
   ExternalLink,
   FolderTree,
   KeyRound,
@@ -83,7 +89,6 @@ export default function StandaloneAdminPortalPage() {
   const {
     user,
     authLoading,
-    googleOAuthConfigured,
     refreshSession,
     logout,
     pushToast,
@@ -169,21 +174,12 @@ export default function StandaloneAdminPortalPage() {
     }
   }, [hasAccess, loadAdminData]);
 
-  const handleAdminGoogleLogin = async () => {
-    setLoginError("");
-    if (googleOAuthConfigured) {
-      window.location.href = "/api/auth/google";
-      return;
-    }
-    setLoginBusy(true);
-    try {
-      const res = await fetch("/api/auth/google-demo", {
+  const exchangeAdminFirebaseToken = useCallback(
+    async (idToken: string) => {
+      const res = await fetch("/api/auth/firebase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: "admin@hoclieuso.vn",
-          name: "Quản trị viên",
-        }),
+        body: JSON.stringify({ idToken }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Đăng nhập thất bại.");
@@ -193,8 +189,58 @@ export default function StandaloneAdminPortalPage() {
         description: data.user.email,
         variant: "success",
       });
+    },
+    [refreshSession, pushToast]
+  );
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const result = await getRedirectResult(getFirebaseAuth());
+        if (!active || !result?.user) return;
+        setLoginBusy(true);
+        const idToken = await result.user.getIdToken();
+        await exchangeAdminFirebaseToken(idToken);
+      } catch (err) {
+        if (!active) return;
+        setLoginError(
+          err instanceof Error ? err.message : "Lỗi đăng nhập Google."
+        );
+      } finally {
+        if (active) setLoginBusy(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [exchangeAdminFirebaseToken]);
+
+  const handleAdminGoogleLogin = async () => {
+    setLoginError("");
+    setLoginBusy(true);
+    try {
+      const auth = getFirebaseAuth();
+      const provider = createGoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      const idToken = await cred.user.getIdToken();
+      await exchangeAdminFirebaseToken(idToken);
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Lỗi đăng nhập.");
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: string }).code || "")
+          : "";
+      if (
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request"
+      ) {
+        // User dismissed popup cleanly
+      } else if (code === "auth/popup-blocked") {
+        await signInWithRedirect(getFirebaseAuth(), createGoogleAuthProvider());
+        return;
+      } else {
+        setLoginError(err instanceof Error ? err.message : "Lỗi đăng nhập Google.");
+      }
     } finally {
       setLoginBusy(false);
     }

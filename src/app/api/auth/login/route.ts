@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
-import { findUserByEmail, touchUserLastLogin } from "@/lib/store";
-import { setSessionCookie, verifyPassword } from "@/lib/auth";
+import {
+  createEmailUser,
+  findUserByEmail,
+  touchUserLastLogin,
+} from "@/lib/store";
+import {
+  isValidEmail,
+  setSessionCookie,
+  verifyEmailViaFirebaseAuth,
+  verifyPassword,
+} from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
@@ -14,11 +23,30 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (!isValidEmail(email)) {
+      return NextResponse.json(
+        { error: "Địa chỉ email không đúng định dạng." },
+        { status: 400 }
+      );
+    }
 
-    const user = await findUserByEmail(email);
+    let user = await findUserByEmail(email);
+
+    // Fallback: if account was created directly in Firebase Auth, authenticate & sync it locally
+    if (!user) {
+      const fbAccount = await verifyEmailViaFirebaseAuth({ email, password });
+      if (fbAccount) {
+        user = await createEmailUser({
+          name: fbAccount.name,
+          email: fbAccount.email,
+          password,
+        });
+      }
+    }
+
     if (!user) {
       return NextResponse.json(
-        { error: "Tài khoản không tồn tại. Vui lòng kiểm tra lại email." },
+        { error: "Tài khoản không tồn tại. Vui lòng kiểm tra lại email hoặc Đăng ký mới." },
         { status: 401 }
       );
     }
@@ -37,7 +65,11 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!verifyPassword(password, user.passwordHash)) {
+    const passwordValid =
+      verifyPassword(password, user.passwordHash) ||
+      Boolean(await verifyEmailViaFirebaseAuth({ email, password }));
+
+    if (!passwordValid) {
       return NextResponse.json(
         { error: "Mật khẩu chưa chính xác." },
         { status: 401 }

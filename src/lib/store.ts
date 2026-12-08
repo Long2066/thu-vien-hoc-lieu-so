@@ -9,8 +9,10 @@ import type {
   ResourceRequestRecord,
   SiteConfig,
   ThptSubject,
+  UserOccupation,
   UserRecord,
   VoucherRecord,
+  WalletTransaction,
 } from "@/types/library";
 import { SEED_DATABASE } from "./seed-data";
 import { hashPassword, isAdminEmail } from "./auth";
@@ -116,6 +118,9 @@ export async function readDatabase(): Promise<LibraryDatabase> {
     if (!Array.isArray(cloudDb.users) || cloudDb.users.length === 0) {
       cloudDb.users = buildDefaultUsers();
     }
+    if (!Array.isArray(cloudDb.walletTransactions)) {
+      cloudDb.walletTransactions = [];
+    }
     return cloudDb;
   }
 
@@ -135,6 +140,9 @@ export async function readDatabase(): Promise<LibraryDatabase> {
     }
     if (!Array.isArray(parsed.requests)) {
       parsed.requests = structuredClone(SEED_DATABASE.requests);
+    }
+    if (!Array.isArray(parsed.walletTransactions)) {
+      parsed.walletTransactions = [];
     }
     return parsed;
   } catch {
@@ -477,4 +485,365 @@ export async function updateSiteConfig(
   db.siteConfig = { ...db.siteConfig, ...patch };
   await writeDatabase(db);
   return db.siteConfig;
+}
+
+// ================= USER PROFILE, SAVED & PASSWORD =================
+export async function findUserById(userId: string): Promise<UserRecord | undefined> {
+  const db = await readDatabase();
+  return db.users.find((u) => u.id === userId);
+}
+
+export async function updateUserProfile(
+  userId: string,
+  patch: {
+    name?: string;
+    phone?: string;
+    occupation?: UserOccupation;
+    organization?: string;
+    avatar?: string;
+  }
+): Promise<UserRecord | null> {
+  const db = await readDatabase();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return null;
+  if (typeof patch.name === "string" && patch.name.trim().length >= 2) {
+    user.name = patch.name.trim();
+  }
+  if (typeof patch.phone === "string") {
+    user.phone = patch.phone.trim();
+  }
+  if (patch.occupation) {
+    user.occupation = patch.occupation;
+  }
+  if (typeof patch.organization === "string") {
+    user.organization = patch.organization.trim();
+  }
+  if (typeof patch.avatar === "string") {
+    user.avatar = patch.avatar.trim() || undefined;
+  }
+  await writeDatabase(db);
+  return user;
+}
+
+export async function updateUserPassword(
+  userId: string,
+  newPassword: string
+): Promise<UserRecord | null> {
+  const db = await readDatabase();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return null;
+  user.passwordHash = hashPassword(newPassword);
+  await writeDatabase(db);
+  return user;
+}
+
+export async function toggleUserSavedResource(
+  userId: string,
+  resourceId: string
+): Promise<{ saved: boolean; savedResourceIds: string[] } | null> {
+  const db = await readDatabase();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return null;
+  const current = Array.isArray(user.savedResourceIds)
+    ? [...user.savedResourceIds]
+    : [];
+  const exists = current.includes(resourceId);
+  const next = exists
+    ? current.filter((id) => id !== resourceId)
+    : [resourceId, ...current];
+  user.savedResourceIds = next;
+  await writeDatabase(db);
+  return { saved: !exists, savedResourceIds: next };
+}
+
+export async function getAllOrdersByEmail(email: string): Promise<OrderRecord[]> {
+  const db = await readDatabase();
+  const norm = email.trim().toLowerCase();
+  return db.orders.filter(
+    (o) => o.customerEmail.trim().toLowerCase() === norm
+  );
+}
+
+// ================= WALLET & TRANSACTIONS =================
+export async function getUserWalletTransactions(
+  userId: string,
+  email?: string
+): Promise<WalletTransaction[]> {
+  const db = await readDatabase();
+  const norm = (email || "").trim().toLowerCase();
+  const list = Array.isArray(db.walletTransactions) ? db.walletTransactions : [];
+  return list.filter(
+    (tx) =>
+      tx.userId === userId ||
+      (norm && tx.userEmail.trim().toLowerCase() === norm)
+  );
+}
+
+export async function createWalletTopupTx(
+  tx: WalletTransaction
+): Promise<WalletTransaction> {
+  const db = await readDatabase();
+  if (!Array.isArray(db.walletTransactions)) {
+    db.walletTransactions = [];
+  }
+  db.walletTransactions.unshift(tx);
+  await writeDatabase(db);
+  return tx;
+}
+
+export async function getWalletTxByOrderCode(
+  orderCode: number
+): Promise<WalletTransaction | undefined> {
+  const db = await readDatabase();
+  const list = Array.isArray(db.walletTransactions) ? db.walletTransactions : [];
+  return list.find((tx) => tx.orderCode === orderCode);
+}
+
+export async function completeWalletTopup(
+  orderCode: number
+): Promise<{ tx: WalletTransaction; balance: number } | null> {
+  const db = await readDatabase();
+  if (!Array.isArray(db.walletTransactions)) {
+    db.walletTransactions = [];
+  }
+  const tx = db.walletTransactions.find((t) => t.orderCode === orderCode);
+  if (!tx) return null;
+
+  const user =
+    db.users.find((u) => u.id === tx.userId) ||
+    db.users.find(
+      (u) => u.email.trim().toLowerCase() === tx.userEmail.trim().toLowerCase()
+    );
+  if (!user) return null;
+
+  if (tx.status === "COMPLETED") {
+    return { tx, balance: user.walletBalance || 0 };
+  }
+
+  const nextBalance = (user.walletBalance || 0) + Math.max(0, tx.amount);
+  user.walletBalance = nextBalance;
+  tx.status = "COMPLETED";
+  tx.balanceAfter = nextBalance;
+  tx.completedAt = new Date().toISOString();
+
+  await writeDatabase(db);
+  return { tx, balance: nextBalance };
+}
+
+export async function payOrderWithWallet(input: {
+  userId: string;
+  order: OrderRecord;
+}): Promise<
+  | { ok: true; order: OrderRecord; balance: number; tx: WalletTransaction }
+  | { ok: false; error: string; balance: number }
+> {
+  const db = await readDatabase();
+  const user = db.users.find((u) => u.id === input.userId);
+  if (!user) {
+    return { ok: false, error: "Không tìm thấy tài khoản.", balance: 0 };
+  }
+  const currentBalance = user.walletBalance || 0;
+  if (currentBalance < input.order.totalAmount) {
+    return {
+      ok: false,
+      error: "Số dư ví chưa đủ để thanh toán đơn hàng này.",
+      balance: currentBalance,
+    };
+  }
+
+  const nextBalance = currentBalance - input.order.totalAmount;
+  user.walletBalance = nextBalance;
+
+  const now = new Date().toISOString();
+  const paidOrder: OrderRecord = {
+    ...input.order,
+    items: input.order.items.map((item) => ({
+      ...item,
+      maxDownloads: item.maxDownloads ?? 1,
+      downloadsUsed: item.downloadsUsed ?? 0,
+    })),
+    status: "PAID",
+    paymentMode: input.order.totalAmount === 0 ? "FREE" : "WALLET",
+    paidAt: now,
+  };
+  db.orders.unshift(paidOrder);
+
+  for (const item of paidOrder.items) {
+    const res = db.resources.find((r) => r.id === item.resourceId);
+    if (res) res.downloads += 1;
+  }
+
+  const tx: WalletTransaction = {
+    id: `wtx-buy-${Date.now()}`,
+    orderCode: paidOrder.orderCode,
+    userId: user.id,
+    userEmail: user.email,
+    type: "PURCHASE",
+    amount: -paidOrder.totalAmount,
+    balanceAfter: nextBalance,
+    status: "COMPLETED",
+    paymentMode: "WALLET",
+    description: `Thanh toán đơn #${paidOrder.orderCode} (${paidOrder.items.length} học liệu)`,
+    createdAt: now,
+    completedAt: now,
+  };
+  if (!Array.isArray(db.walletTransactions)) {
+    db.walletTransactions = [];
+  }
+  db.walletTransactions.unshift(tx);
+
+  await writeDatabase(db);
+  return { ok: true, order: paidOrder, balance: nextBalance, tx };
+}
+
+export async function purchaseSingleDownloadWithWallet(input: {
+  userId: string;
+  resourceId: string;
+}): Promise<
+  | {
+      ok: true;
+      orderCode: number;
+      balance: number;
+      price: number;
+      order: OrderRecord;
+      tx?: WalletTransaction;
+    }
+  | {
+      ok: false;
+      error: string;
+      insufficient?: boolean;
+      balance: number;
+      required?: number;
+      shortfall?: number;
+    }
+> {
+  const db = await readDatabase();
+  const user = db.users.find((u) => u.id === input.userId);
+  if (!user) {
+    return { ok: false, error: "Không tìm thấy tài khoản.", balance: 0 };
+  }
+
+  const resource = db.resources.find(
+    (r) => r.id === input.resourceId || r.slug === input.resourceId
+  );
+  if (!resource) {
+    return {
+      ok: false,
+      error: "Không tìm thấy học liệu.",
+      balance: user.walletBalance || 0,
+    };
+  }
+
+  const currentBalance = user.walletBalance || 0;
+  const price = Math.max(0, Math.round(resource.price || 0));
+
+  if (price > 0 && currentBalance < price) {
+    return {
+      ok: false,
+      error: "Số dư ví chưa đủ cho lượt tải này.",
+      insufficient: true,
+      balance: currentBalance,
+      required: price,
+      shortfall: price - currentBalance,
+    };
+  }
+
+  const nextBalance = currentBalance - price;
+  user.walletBalance = nextBalance;
+
+  const orderCode = Number(
+    `${Date.now().toString().slice(-8)}${Math.floor(10 + Math.random() * 89)}`
+  );
+  const now = new Date().toISOString();
+
+  const order: OrderRecord = {
+    orderCode,
+    customerName: user.name,
+    customerEmail: user.email,
+    customerPhone: user.phone,
+    items: [
+      {
+        resourceId: resource.id,
+        slug: resource.slug,
+        title: resource.title,
+        price,
+        level: resource.level,
+        kind: resource.kind,
+        formats: resource.formats,
+        maxDownloads: 1,
+        downloadsUsed: 0,
+      },
+    ],
+    subtotal: price,
+    discountAmount: 0,
+    totalAmount: price,
+    status: "PAID",
+    paymentMode: price === 0 ? "FREE" : "WALLET",
+    createdAt: now,
+    paidAt: now,
+  };
+
+  db.orders.unshift(order);
+  resource.downloads += 1;
+
+  let tx: WalletTransaction | undefined;
+  if (price > 0) {
+    tx = {
+      id: `wtx-dl-${Date.now()}`,
+      orderCode,
+      userId: user.id,
+      userEmail: user.email,
+      type: "PURCHASE",
+      amount: -price,
+      balanceAfter: nextBalance,
+      status: "COMPLETED",
+      paymentMode: "WALLET",
+      description: `Tải: ${resource.title.slice(0, 60)}`,
+      createdAt: now,
+      completedAt: now,
+    };
+    if (!Array.isArray(db.walletTransactions)) {
+      db.walletTransactions = [];
+    }
+    db.walletTransactions.unshift(tx);
+  }
+
+  await writeDatabase(db);
+  return { ok: true, orderCode, balance: nextBalance, price, order, tx };
+}
+
+export async function consumeDownloadPass(input: {
+  userEmail: string;
+  resourceId: string;
+  orderCode?: number;
+}): Promise<{ ok: true; orderCode: number } | { ok: false; reason: string }> {
+  const db = await readDatabase();
+  const normEmail = input.userEmail.trim().toLowerCase();
+
+  const candidates = db.orders.filter(
+    (o) =>
+      o.status === "PAID" &&
+      o.customerEmail.trim().toLowerCase() === normEmail &&
+      (!input.orderCode || o.orderCode === input.orderCode)
+  );
+
+  for (const order of candidates) {
+    const item = order.items.find((i) => i.resourceId === input.resourceId);
+    if (!item) continue;
+    const max = item.maxDownloads ?? 1;
+    const used = item.downloadsUsed ?? 0;
+    if (used < max) {
+      item.maxDownloads = max;
+      item.downloadsUsed = used + 1;
+      item.lastDownloadedAt = new Date().toISOString();
+      await writeDatabase(db);
+      return { ok: true, orderCode: order.orderCode };
+    }
+  }
+
+  return {
+    ok: false,
+    reason:
+      "Lượt tải này đã được sử dụng hoặc chưa thanh toán. Vui lòng thanh toán lượt tải mới.",
+  };
 }

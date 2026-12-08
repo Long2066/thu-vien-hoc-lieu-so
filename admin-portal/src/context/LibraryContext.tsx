@@ -1,6 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { signOut } from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase";
 import type { SessionUser } from "@/types/library";
 
 export interface ToastMessage {
@@ -56,7 +58,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await Promise.allSettled([
+      fetch("/api/auth/logout", { method: "POST" }),
+      signOut(getFirebaseAuth()),
+    ]);
     setUser(null);
     pushToast({ title: "Đã đăng xuất Admin", variant: "info" });
   }, [pushToast]);

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Check, Download, Eye, Plus } from "lucide-react";
+import { Download, Eye, Heart } from "lucide-react";
 import type { ResourceItem } from "@/types/library";
 import { SlideVisual } from "./SlideVisual";
 import { useLibrary } from "@/context/LibraryContext";
@@ -13,11 +13,10 @@ interface ResourceCardProps {
 }
 
 export function ResourceCard({ resource }: ResourceCardProps) {
-  const { addToCart, isInCart, isOwned, openQuickPreview, setCartOpen } =
+  const { isSaved, toggleSaved, openQuickPreview, requestDownload } =
     useLibrary();
 
-  const owned = isOwned(resource.id);
-  const inCart = isInCart(resource.id);
+  const saved = isSaved(resource.id);
   const coverFrame = resource.previewSlides[0] || {
     id: "fallback",
     imageUrl: resource.coverImage,
@@ -46,6 +45,21 @@ export function ResourceCard({ resource }: ResourceCardProps) {
             <SlideVisual frame={coverFrame} compact />
           </div>
         </Link>
+
+        {/* Top-Right Subtle Favorite Heart */}
+        <button
+          type="button"
+          onClick={() => toggleSaved(resource.id, resource.title)}
+          aria-label={saved ? "Bỏ lưu yêu thích" : "Lưu vào yêu thích"}
+          className={cn(
+            "absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-xl backdrop-blur-md shadow-sm ring-1 transition-all active:scale-90",
+            saved
+              ? "bg-rose-500 text-white ring-rose-500/30 opacity-100"
+              : "bg-white/90 text-slate-600 ring-slate-900/10 hover:bg-white hover:text-rose-500 sm:opacity-0 sm:group-hover:opacity-100"
+          )}
+        >
+          <Heart className={cn("h-4 w-4", saved && "fill-current")} />
+        </button>
 
         {/* Hover Quick Preview Glass Pill */}
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-end transition-all duration-200 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0">
@@ -99,27 +113,10 @@ export function ResourceCard({ resource }: ResourceCardProps) {
               )}
           </div>
 
-          {owned ? (
-            <Link
-              href="/thu-vien-cua-toi"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
-            >
-              <Check className="h-3.5 w-3.5" />
-              Đã mở
-            </Link>
-          ) : inCart ? (
+          {resource.price === 0 ? (
             <button
               type="button"
-              onClick={() => setCartOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700"
-            >
-              <Check className="h-3.5 w-3.5" />
-              Trong giỏ
-            </button>
-          ) : resource.price === 0 ? (
-            <button
-              type="button"
-              onClick={() => addToCart(resource)}
+              onClick={() => requestDownload(resource)}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition-all group-hover:bg-emerald-600 group-hover:text-white group-hover:ring-emerald-600 active:scale-95"
             >
               <Download className="h-3.5 w-3.5" />
@@ -128,12 +125,12 @@ export function ResourceCard({ resource }: ResourceCardProps) {
           ) : (
             <button
               type="button"
-              onClick={() => addToCart(resource)}
-              aria-label="Thêm vào giỏ"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-600 ring-1 ring-blue-500/15 transition-all group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-500 group-hover:text-white group-hover:shadow-md group-hover:shadow-blue-500/25 active:scale-95"
+              onClick={() => requestDownload(resource)}
+              aria-label="Tải xuống học liệu"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-600 ring-1 ring-blue-500/15 transition-all group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-500 group-hover:text-white group-hover:shadow-md group-hover:shadow-blue-500/25 active:scale-95"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Chọn
+              <Download className="h-3.5 w-3.5" />
+              Tải về
             </button>
           )}
         </div>

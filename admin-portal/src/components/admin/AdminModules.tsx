@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Copy,
   Layers,
+  Loader2,
+  Minus,
   Plus,
   QrCode,
   Receipt,
@@ -16,6 +18,8 @@ import {
   Tag,
   Trash2,
   Users,
+  Wallet,
+  X,
   XCircle,
 } from "lucide-react";
 import type {
@@ -792,6 +796,11 @@ export function AdminUsersPanel({
   onRefresh: () => Promise<void>;
 }) {
   const { pushToast } = useLibrary();
+  const [walletModalUser, setWalletModalUser] = useState<SafeUser | null>(null);
+  const [walletMode, setWalletMode] = useState<"add" | "sub">("add");
+  const [walletAmount, setWalletAmount] = useState("100000");
+  const [walletNote, setWalletNote] = useState("");
+  const [walletBusy, setWalletBusy] = useState(false);
 
   const updateUser = async (
     userId: string,
@@ -808,113 +817,358 @@ export function AdminUsersPanel({
     }
   };
 
+  const openWalletModal = (user: SafeUser) => {
+    setWalletModalUser(user);
+    setWalletMode("add");
+    setWalletAmount("100000");
+    setWalletNote("");
+  };
+
+  const submitWalletAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!walletModalUser) return;
+    const rawAmount = Math.round(Number(walletAmount.replace(/[^\d]/g, "")));
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+      pushToast({
+        title: "Số tiền không hợp lệ",
+        description: "Vui lòng nhập số tiền lớn hơn 0đ.",
+        variant: "error",
+      });
+      return;
+    }
+
+    const delta = walletMode === "add" ? rawAmount : -rawAmount;
+    setWalletBusy(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...adminHeaders },
+        body: JSON.stringify({
+          userId: walletModalUser.id,
+          walletDelta: delta,
+          walletNote:
+            walletNote.trim() ||
+            (walletMode === "add"
+              ? "Admin cộng số dư ví"
+              : "Admin điều chỉnh trừ số dư ví"),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        pushToast({
+          title: "Không thể cập nhật số dư ví",
+          description: data.error || "Vui lòng thử lại.",
+          variant: "error",
+        });
+        return;
+      }
+
+      pushToast({
+        title:
+          walletMode === "add"
+            ? `Đã cộng ${formatRevenueVND(rawAmount)}`
+            : `Đã trừ ${formatRevenueVND(rawAmount)}`,
+        description: `Số dư mới của ${walletModalUser.name}: ${formatRevenueVND(
+          data.user?.walletBalance ?? 0
+        )}`,
+        variant: "success",
+      });
+      setWalletModalUser(null);
+      await onRefresh();
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
   return (
-    <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-blue-900/[0.07]">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-blue-50/50 text-slate-500 uppercase tracking-wider">
-            <tr>
-              <th className="px-5 py-3.5">Người dùng</th>
-              <th className="px-5 py-3.5">Phương thức</th>
-              <th className="px-5 py-3.5">Vai trò</th>
-              <th className="px-5 py-3.5 text-right">Đơn đã mua</th>
-              <th className="px-5 py-3.5 text-right">Phân quyền</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {users.map((u) => {
-              const paidCount = orders.filter(
-                (o) =>
-                  o.status === "PAID" &&
-                  o.customerEmail.toLowerCase() === u.email.toLowerCase()
-              ).length;
-              return (
-                <tr key={u.id} className="hover:bg-blue-50/30">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-xs font-bold text-white">
-                        {u.name.charAt(0).toUpperCase()}
-                      </span>
-                      <div>
-                        <p className="font-bold text-slate-900">{u.name}</p>
-                        <p className="font-mono text-[11px] text-slate-500">{u.email}</p>
+    <>
+      <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-blue-900/[0.07]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-blue-50/50 text-slate-500 uppercase tracking-wider">
+              <tr>
+                <th className="px-5 py-3.5">Người dùng</th>
+                <th className="px-5 py-3.5">Phương thức</th>
+                <th className="px-5 py-3.5">Vai trò</th>
+                <th className="px-5 py-3.5 text-right">Số dư ví</th>
+                <th className="px-5 py-3.5 text-right">Đơn đã mua</th>
+                <th className="px-5 py-3.5 text-right">Quản lý</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((u) => {
+                const paidCount = orders.filter(
+                  (o) =>
+                    o.status === "PAID" &&
+                    o.customerEmail.toLowerCase() === u.email.toLowerCase()
+                ).length;
+                const balance = u.walletBalance || 0;
+                return (
+                  <tr key={u.id} className="hover:bg-blue-50/30">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-xs font-bold text-white">
+                          {u.name.charAt(0).toUpperCase()}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-900">{u.name}</p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            {u.email}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                        u.provider === "google"
-                          ? "bg-blue-50 text-blue-700"
-                          : "bg-slate-100 text-slate-600"
-                      )}
-                    >
-                      {u.provider === "google" ? "Google" : "Email"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-1.5">
+                    </td>
+                    <td className="px-5 py-3.5">
                       <span
                         className={cn(
-                          "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
-                          u.role === "ADMIN"
-                            ? "bg-blue-600 text-white"
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                          u.provider === "google"
+                            ? "bg-blue-50 text-blue-700"
                             : "bg-slate-100 text-slate-600"
                         )}
                       >
-                        {u.role}
+                        {u.provider === "google" ? "Google" : "Email"}
                       </span>
-                      {u.blocked && (
-                        <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                          Đã khóa
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                            u.role === "ADMIN"
+                              ? "bg-blue-600 text-white"
+                              : "bg-slate-100 text-slate-600"
+                          )}
+                        >
+                          {u.role}
                         </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-right font-mono font-bold text-slate-800">
-                    {paidCount}
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <div className="inline-flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateUser(u.id, {
-                            role: u.role === "ADMIN" ? "USER" : "ADMIN",
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
-                      >
-                        {u.role === "ADMIN" ? (
-                          <>
-                            <ShieldOff className="h-3.5 w-3.5" />
-                            Gỡ Admin
-                          </>
-                        ) : (
-                          <>
-                            <Shield className="h-3.5 w-3.5" />
-                            Cấp Admin
-                          </>
+                        {u.blocked && (
+                          <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            Đã khóa
+                          </span>
                         )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateUser(u.id, { blocked: !u.blocked })}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-lg px-2 py-0.5 font-mono text-xs font-bold tabular-nums",
+                          balance > 0
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "text-slate-500"
+                        )}
                       >
-                        <Ban className="h-3.5 w-3.5" />
-                        {u.blocked ? "Mở khóa" : "Khóa"}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                        {formatRevenueVND(balance)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono font-bold tabular-nums text-slate-800">
+                      {paidCount}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openWalletModal(u)}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 active:scale-[0.98]"
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                          Ví
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateUser(u.id, {
+                              role: u.role === "ADMIN" ? "USER" : "ADMIN",
+                            })
+                          }
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]"
+                        >
+                          {u.role === "ADMIN" ? (
+                            <>
+                              <ShieldOff className="h-3.5 w-3.5" />
+                              Gỡ Admin
+                            </>
+                          ) : (
+                            <>
+                              <Shield className="h-3.5 w-3.5" />
+                              Cấp Admin
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateUser(u.id, { blocked: !u.blocked })
+                          }
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
+                        >
+                          <Ban className="h-3.5 w-3.5" />
+                          {u.blocked ? "Mở khóa" : "Khóa"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+
+      {/* Wallet Adjustment Modal */}
+      {walletModalUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
+          onClick={() => !walletBusy && setWalletModalUser(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-blue-900/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                  Điều chỉnh ví số dư
+                </p>
+                <h3 className="mt-1 text-lg font-bold leading-tight text-slate-900">
+                  {walletModalUser.name}
+                </h3>
+                <p className="font-mono text-xs text-slate-500">
+                  {walletModalUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !walletBusy && setWalletModalUser(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Đóng"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-900/5">
+              <span className="text-xs font-medium text-slate-500">
+                Số dư hiện tại
+              </span>
+              <span className="font-mono text-base font-bold tabular-nums text-emerald-700">
+                {formatRevenueVND(walletModalUser.walletBalance || 0)}
+              </span>
+            </div>
+
+            <form onSubmit={submitWalletAdjust} className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setWalletMode("add")}
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition",
+                    walletMode === "add"
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Cộng số dư
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWalletMode("sub")}
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition",
+                    walletMode === "sub"
+                      ? "bg-rose-600 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                  Trừ số dư
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Mức nhanh
+                </label>
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {[50000, 100000, 200000, 500000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setWalletAmount(String(preset))}
+                      className={cn(
+                        "min-h-[38px] rounded-xl font-mono text-xs font-bold tabular-nums transition ring-1",
+                        Number(walletAmount) === preset
+                          ? "bg-blue-600 text-white ring-blue-600"
+                          : "bg-white text-slate-700 ring-slate-200 hover:bg-blue-50 hover:text-blue-700"
+                      )}
+                    >
+                      {preset / 1000}k
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Số tiền (VNĐ)
+                </label>
+                <input
+                  type="number"
+                  min={1000}
+                  step={1000}
+                  value={walletAmount}
+                  onChange={(e) => setWalletAmount(e.target.value)}
+                  className="mt-1.5 w-full min-h-[44px] rounded-xl bg-slate-50 px-3.5 font-mono text-sm font-bold tabular-nums text-slate-900 ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Ghi chú giao dịch
+                </label>
+                <input
+                  type="text"
+                  value={walletNote}
+                  onChange={(e) => setWalletNote(e.target.value)}
+                  placeholder="VD: Thưởng nạp lần đầu / Hoàn tiền đơn..."
+                  className="mt-1.5 w-full min-h-[44px] rounded-xl bg-slate-50 px-3.5 text-sm text-slate-900 ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={walletBusy}
+                  onClick={() => setWalletModalUser(null)}
+                  className="min-h-[44px] rounded-xl bg-slate-100 px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={walletBusy}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60",
+                    walletMode === "add"
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-rose-600 hover:bg-rose-700"
+                  )}
+                >
+                  {walletBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Wallet className="h-4 w-4" />
+                  )}
+                  {walletMode === "add" ? "Xác nhận cộng ví" : "Xác nhận trừ ví"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

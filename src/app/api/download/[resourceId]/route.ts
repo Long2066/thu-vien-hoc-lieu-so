@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
-import { getOrderByCode, PRIVATE_STORAGE_DIR, readDatabase } from "@/lib/store";
+import {
+  consumeDownloadPass,
+  PRIVATE_STORAGE_DIR,
+  readDatabase,
+} from "@/lib/store";
 import { getServerSession } from "@/lib/auth";
 
 export async function GET(
@@ -18,7 +22,8 @@ export async function GET(
 
   const { resourceId } = await context.params;
   const { searchParams } = new URL(req.url);
-  const orderCodeParam = searchParams.get("orderCode");
+  const orderCodeRaw = searchParams.get("orderCode");
+  const orderCode = orderCodeRaw ? Number(orderCodeRaw) : undefined;
 
   const db = await readDatabase();
   const resource = db.resources.find(
@@ -32,27 +37,24 @@ export async function GET(
     );
   }
 
-  // Entitlement check: Free item OR verified PAID order containing this resource
-  let authorized = resource.price === 0;
-  if (!authorized && orderCodeParam) {
-    const order = await getOrderByCode(Number(orderCodeParam));
-    if (
-      order &&
-      order.status === "PAID" &&
-      order.items.some((i) => i.resourceId === resource.id)
-    ) {
-      authorized = true;
+  // Pay-per-download entitlement:
+  // - Free (0đ): allowed immediately after login
+  // - Paid (>0đ): must consume an unused single-download pass from a PAID order
+  let usedOrderCode = orderCode;
+  if (resource.price > 0) {
+    const pass = await consumeDownloadPass({
+      userEmail: session.email,
+      resourceId: resource.id,
+      orderCode:
+        orderCode && Number.isFinite(orderCode) ? orderCode : undefined,
+    });
+    if (!pass.ok) {
+      return NextResponse.json({ error: pass.reason }, { status: 403 });
     }
+    usedOrderCode = pass.orderCode;
   }
 
-  if (!authorized) {
-    return NextResponse.json(
-      { error: "Bạn chưa có quyền tải học liệu này. Vui lòng hoàn tất thanh toán." },
-      { status: 403 }
-    );
-  }
-
-  // If a real uploaded file exists in storage/private, stream it!
+  // Stream real uploaded file from storage/private
   if (resource.filePath) {
     const safeName = path.basename(resource.filePath);
     const fullPath = path.join(PRIVATE_STORAGE_DIR, safeName);
@@ -62,7 +64,10 @@ export async function GET(
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",
-          "Content-Disposition": `attachment; filename="${encodeURIComponent(safeName)}"`,
+          "Content-Disposition": `attachment; filename="${encodeURIComponent(
+            safeName
+          )}"`,
+          "Cache-Control": "no-store, no-cache, must-revalidate",
         },
       });
     } catch {
@@ -70,21 +75,24 @@ export async function GET(
     }
   }
 
-  // Clean starter package file for demo seed items before admin uploads actual PPTX/DOCX
+  // Fallback text package when no source file is attached yet
   const guideContent = [
     `================================================================`,
-    `THƯ VIỆN HỌC LIỆU SỐ – XÁC NHẬN QUYỀN TẢI HỌC LIỆU`,
+    `THƯ VIỆN HỌC LIỆU SỐ – XÁC NHẬN LƯỢT TẢI HỌC LIỆU`,
     `================================================================`,
     `Tên học liệu : ${resource.title}`,
-    `Phân khu     : ${resource.level === "thpt" ? `THPT – Bộ sách Kết nối tri thức (Lớp ${resource.grade} · ${resource.subjectName})` : "Kho Slide Đại học"}`,
+    `Phân khu     : ${
+      resource.level === "thpt"
+        ? `THPT – Bộ sách Kết nối tri thức (Lớp ${resource.grade} · ${resource.subjectName})`
+        : "Kho Slide Đại học"
+    }`,
     `Định dạng    : ${resource.formats.join(", ")}`,
-    `Quy cách     : ${resource.slideCount ? `${resource.slideCount} Slides` : ""}${resource.pageCount ? ` · ${resource.pageCount} Trang` : ""} (${resource.aspectRatio || "16:9"})`,
-    `Mã đơn hàng  : ${orderCodeParam || "MIEN-PHI"}`,
-    ``,
-    `HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN:`,
-    `Đây là tệp mẫu tự động vì học liệu demo chưa đính kèm tệp .pptx/.docx gốc.`,
-    `Bạn có thể vào trang Quản trị (/admin) -> Sửa học liệu này -> Tải lên tệp gốc (.pptx, .docx, .zip)`,
-    `để khách hàng nhận trực tiếp tệp gốc thật của bạn ngay sau khi thanh toán PayOS!`,
+    `Quy cách     : ${
+      resource.slideCount ? `${resource.slideCount} Slides` : ""
+    }${resource.pageCount ? ` · ${resource.pageCount} Trang` : ""} (${
+      resource.aspectRatio || "16:9"
+    })`,
+    `Mã lượt tải  : ${usedOrderCode || "MIEN-PHI"}`,
     ``,
     `ĐIỂM NỔI BẬT CỦA HỌC LIỆU:`,
     ...resource.highlights.map((h, i) => `${i + 1}. ${h}`),
@@ -92,12 +100,13 @@ export async function GET(
     `Cảm ơn bạn đã tin dùng Thư viện Học Liệu Số!`,
   ].join("\r\n");
 
-  const filename = `${resource.slug}-goi-hoc-lieu.txt`;
+  const filename = `${resource.slug}-hoc-lieu.txt`;
   return new NextResponse(guideContent, {
     status: 200,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "no-store, no-cache, must-revalidate",
     },
   });
 }

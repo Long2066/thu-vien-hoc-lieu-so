@@ -2,37 +2,22 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   ChevronDown,
-  FolderHeart,
+  Heart,
   LogIn,
   LogOut,
-  Menu,
-  ShoppingBag,
-  X,
+  Plus,
+  Receipt,
+  ShieldCheck,
+  UserCircle2,
+  Wallet,
 } from "lucide-react";
 import { useLibrary } from "@/context/LibraryContext";
-import { cn } from "@/lib/utils";
-
-const NAV_LINKS = [
-  { href: "/", label: "Khám phá" },
-  { href: "/thpt", label: "THPT · KNTT" },
-  { href: "/dai-hoc", label: "Slide Đại học" },
-  { href: "/thu-vien-cua-toi", label: "Thư viện" },
-];
+import { cn, formatRevenueVND } from "@/lib/utils";
 
 export function Header() {
-  const pathname = usePathname();
-  const {
-    user,
-    openAuthModal,
-    logout,
-    cart,
-    owned,
-    setCartOpen,
-  } = useLibrary();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, openAuthModal, logout, savedIds } = useLibrary();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -46,9 +31,11 @@ export function Header() {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
+  const balance = user?.walletBalance || 0;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-blue-100/80 bg-white/80 backdrop-blur-xl shadow-[0_4px_24px_-8px_rgba(37,99,235,0.08)]">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-blue-100/80 bg-white/85 backdrop-blur-xl shadow-[0_4px_24px_-8px_rgba(37,99,235,0.08)]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Official Brand Logo */}
         <Link
           href="/"
@@ -64,165 +51,161 @@ export function Header() {
           </span>
         </Link>
 
-        {/* Center Floating Nav Dock */}
-        <nav
-          className="hidden lg:flex items-center gap-1 rounded-full bg-slate-100/85 p-1 ring-1 ring-slate-200/75"
-          aria-label="Điều hướng chính"
-        >
-          {NAV_LINKS.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "inline-flex min-h-[36px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
-                  active
-                    ? "bg-white text-blue-600 shadow-xs ring-1 ring-blue-500/10"
-                    : "text-slate-600 hover:text-slate-900"
-                )}
-              >
-                <span>{item.label}</span>
-                {item.href === "/thu-vien-cua-toi" && owned.length > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-100 px-1 font-mono text-[10px] font-bold text-blue-700">
-                    {owned.length}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right: Auth + Cart */}
+        {/* Right: Wallet + User Menu */}
         <div className="flex items-center gap-2">
           {user ? (
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((o) => !o)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-50/80 px-2.5 py-1.5 text-xs font-semibold text-slate-800 ring-1 ring-blue-500/15 transition hover:bg-blue-100/70"
+            <>
+              {/* Quick Wallet Balance Pill */}
+              <Link
+                href="/tai-khoan?tab=wallet"
+                title="Ví số dư & Nạp tiền"
+                className="inline-flex min-h-[40px] sm:min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-emerald-50/90 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/15 transition hover:bg-emerald-100/80 active:scale-[0.98]"
               >
-                {user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={user.name}
-                    className="h-6 w-6 rounded-lg object-cover"
-                  />
-                ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-[11px] font-bold text-white">
-                    {user.name.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <span className="hidden sm:inline max-w-[110px] truncate">
-                  {user.name}
+                <Wallet className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="font-mono tabular-nums">
+                  {formatRevenueVND(balance)}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-              </button>
+                <span className="flex h-4 w-4 items-center justify-center rounded-md bg-emerald-600 text-white">
+                  <Plus className="h-3 w-3" />
+                </span>
+              </Link>
 
-              {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-blue-900/10 animate-fade-slide">
-                  <div className="border-b border-slate-100 px-3 py-2.5">
-                    <p className="truncate text-xs font-bold text-slate-900">
-                      {user.name}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-slate-500">
-                      {user.email}
-                    </p>
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex min-h-[40px] sm:min-h-[42px] items-center gap-2 rounded-xl bg-blue-50/80 px-2.5 py-1.5 text-xs font-semibold text-slate-800 ring-1 ring-blue-500/15 transition hover:bg-blue-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                >
+                  {user.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="h-6 w-6 rounded-lg object-cover ring-1 ring-blue-900/10"
+                    />
+                  ) : (
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-[11px] font-bold text-white">
+                      {user.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline max-w-[120px] truncate">
+                    {user.name}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 text-slate-400 transition-transform",
+                      menuOpen && "rotate-180"
+                    )}
+                  />
+                </button>
+
+                {menuOpen && (
+                  <div className="absolute right-0 mt-2 w-68 overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-blue-900/10 animate-fade-slide">
+                    {/* User Identity + Live Balance Header */}
+                    <div className="rounded-xl bg-gradient-to-br from-blue-50/90 to-sky-50/70 px-3.5 py-3 ring-1 ring-blue-500/10">
+                      <p className="truncate text-xs font-bold text-slate-900">
+                        {user.name}
+                      </p>
+                      <p className="truncate font-mono text-[11px] text-slate-500">
+                        {user.email}
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-between border-t border-blue-200/50 pt-2">
+                        <span className="text-[11px] font-medium text-slate-600">
+                          Số dư ví
+                        </span>
+                        <span className="font-mono text-xs font-extrabold text-blue-700 tabular-nums">
+                          {formatRevenueVND(balance)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-1.5 space-y-0.5">
+                      <Link
+                        href="/tai-khoan?tab=wallet"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-[38px] items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Wallet className="h-4 w-4 text-emerald-600" />
+                          Ví & Nạp số dư
+                        </span>
+                        <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                          + Nạp
+                        </span>
+                      </Link>
+
+                      <Link
+                        href="/tai-khoan?tab=profile"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <UserCircle2 className="h-4 w-4 text-blue-600" />
+                        Hồ sơ cá nhân
+                      </Link>
+
+                      <Link
+                        href="/tai-khoan?tab=library"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-[38px] items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Heart className="h-4 w-4 text-rose-500" />
+                          Học liệu đã lưu
+                        </span>
+                        <span className="font-mono text-[11px] font-bold text-slate-400 tabular-nums">
+                          {savedIds.length}
+                        </span>
+                      </Link>
+
+                      <Link
+                        href="/tai-khoan?tab=orders"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <Receipt className="h-4 w-4 text-blue-600" />
+                        Lịch sử tải & Giao dịch
+                      </Link>
+
+                      <Link
+                        href="/tai-khoan?tab=security"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-blue-600" />
+                        Bảo mật & Mật khẩu
+                      </Link>
+
+                      <div className="my-1 border-t border-slate-100" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          logout();
+                        }}
+                        className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Đăng xuất
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="py-1 space-y-0.5">
-                    <Link
-                      href="/thu-vien-cua-toi"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                    >
-                      <FolderHeart className="h-4 w-4 text-blue-600" />
-                      Thư viện của tôi ({owned.length})
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        logout();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      Đăng xuất
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </>
           ) : (
             <button
               type="button"
               onClick={() => openAuthModal("login")}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-200 active:scale-[0.98]"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
             >
-              <LogIn className="h-3.5 w-3.5 text-blue-600" />
+              <LogIn className="h-3.5 w-3.5" />
               <span>Đăng nhập</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            aria-label="Mở giỏ hàng"
-            className="inline-flex min-h-[42px] shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-blue-600/25 transition-all hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
-          >
-            <ShoppingBag className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Giỏ hàng</span>
-            {cart.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 font-mono text-[10px] font-bold text-blue-700">
-                {cart.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-label="Menu"
-            className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-blue-50 hover:text-blue-600"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="border-t border-blue-100 bg-white px-4 pb-4 pt-2 lg:hidden animate-fade-slide">
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold",
-                    active
-                      ? "bg-blue-50 text-blue-600"
-                      : "text-slate-700 hover:bg-slate-50"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </header>
   );
 }

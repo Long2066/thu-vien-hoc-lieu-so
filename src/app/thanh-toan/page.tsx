@@ -9,18 +9,18 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   Loader2,
   QrCode,
   ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { useLibrary } from "@/context/LibraryContext";
 import { AuthFormPanel } from "@/components/AuthFormPanel";
 import type { OrderRecord, VoucherRecord } from "@/types/library";
-import { formatVND } from "@/lib/utils";
+import { cn, formatRevenueVND, formatVND } from "@/lib/utils";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
@@ -33,17 +33,20 @@ function CheckoutContent() {
     removeFromCart,
     clearCart,
     unlockResources,
+    refreshSession,
     pushToast,
   } = useLibrary();
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"wallet" | "payos">("payos");
 
   useEffect(() => {
     if (user) {
       setCustomerName((prev) => prev || user.name);
       setCustomerEmail((prev) => prev || user.email);
+      setCustomerPhone((prev) => prev || user.phone || "");
     }
   }, [user]);
   const [voucherInput, setVoucherInput] = useState("");
@@ -139,6 +142,15 @@ function CheckoutContent() {
     return Math.min(appliedVoucher.amount || 0, subtotal);
   })();
   const totalAmount = Math.max(0, subtotal - discountAmount);
+  const walletBalance = user?.walletBalance || 0;
+  const canPayByWallet = totalAmount > 0 && walletBalance >= totalAmount;
+  const walletShortfall = Math.max(10_000, totalAmount - walletBalance);
+
+  useEffect(() => {
+    if (canPayByWallet) {
+      setPaymentMethod("wallet");
+    }
+  }, [canPayByWallet]);
 
   const handleApplyVoucher = () => {
     const code = voucherInput.trim().toUpperCase();
@@ -180,7 +192,9 @@ function CheckoutContent() {
     }
     setCreating(true);
     try {
-      const res = await fetch("/api/payos/create", {
+      const useWallet = paymentMethod === "wallet" && totalAmount > 0;
+      const endpoint = useWallet ? "/api/wallet/pay" : "/api/payos/create";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -199,14 +213,20 @@ function CheckoutContent() {
       setQrDataUrl(data.qrDataUrl || null);
       if (data.order.status === "PAID") {
         handleOrderPaid(data.order);
+        await refreshSession();
         pushToast({
-          title: "Đã mở khóa học liệu thành công!",
+          title: useWallet
+            ? "Thanh toán bằng ví thành công!"
+            : "Đã mở khóa học liệu thành công!",
+          description: useWallet
+            ? `Số dư còn lại: ${formatRevenueVND(data.balance || 0)}`
+            : undefined,
           variant: "success",
         });
       }
     } catch (err) {
       pushToast({
-        title: "Lỗi tạo giao dịch PayOS",
+        title: "Lỗi tạo giao dịch thanh toán",
         description: err instanceof Error ? err.message : "Vui lòng thử lại.",
         variant: "error",
       });
@@ -361,20 +381,8 @@ function CheckoutContent() {
                 </div>
               )}
               <p className="mt-3 text-center text-xs text-slate-500">
-                Dùng App Ngân hàng bất kỳ hoặc MoMo/ZaloPay quét mã VietQR
+                Dùng App Ngân hàng bất kỳ hoặc MoMo/ZaloPay quét mã VietQR ngay tại đây
               </p>
-
-              {activeOrder.payosCheckoutUrl && (
-                <a
-                  href={activeOrder.payosCheckoutUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#245CBA] ring-1 ring-blue-200 hover:bg-blue-50"
-                >
-                  Mở cổng PayOS
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
             </div>
 
             {/* Transfer Details */}
@@ -628,6 +636,91 @@ function CheckoutContent() {
                 ))}
               </div>
             </div>
+            {/* Payment Method Selector */}
+            {totalAmount > 0 && (
+              <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 space-y-3">
+                <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900">
+                  <Wallet className="h-4 w-4 text-[#245CBA]" />
+                  3. Phương thức thanh toán
+                </h2>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Option 1: Wallet */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("wallet")}
+                    className={cn(
+                      "flex flex-col items-start gap-1.5 rounded-2xl p-4 text-left transition ring-1",
+                      paymentMethod === "wallet"
+                        ? "bg-blue-50/70 ring-2 ring-blue-600"
+                        : "bg-slate-50 ring-slate-200 hover:bg-blue-50/30"
+                    )}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                        <Wallet className="h-4 w-4 text-emerald-600" />
+                        Ví số dư (1 chạm)
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums",
+                          canPayByWallet
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-amber-100 text-amber-800"
+                        )}
+                      >
+                        {formatRevenueVND(walletBalance)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      {canPayByWallet
+                        ? "Đủ số dư — mở khóa và tải tệp gốc ngay tức thì."
+                        : `Cần nạp thêm ${formatRevenueVND(totalAmount - walletBalance)}.`}
+                    </p>
+                  </button>
+
+                  {/* Option 2: Direct PayOS VietQR */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("payos")}
+                    className={cn(
+                      "flex flex-col items-start gap-1.5 rounded-2xl p-4 text-left transition ring-1",
+                      paymentMethod === "payos"
+                        ? "bg-blue-50/70 ring-2 ring-blue-600"
+                        : "bg-slate-50 ring-slate-200 hover:bg-blue-50/30"
+                    )}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                        <QrCode className="h-4 w-4 text-blue-600" />
+                        Chuyển khoản VietQR
+                      </span>
+                      <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                        PayOS
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Quét QR trực tiếp từ App Ngân hàng, xác nhận 3 giây.
+                    </p>
+                  </button>
+                </div>
+
+                {paymentMethod === "wallet" && !canPayByWallet && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200">
+                    <span>
+                      Số dư hiện có <strong>{formatRevenueVND(walletBalance)}</strong> chưa đủ cho đơn{" "}
+                      <strong>{formatVND(totalAmount)}</strong>.
+                    </span>
+                    <Link
+                      href={`/tai-khoan?tab=wallet&amount=${walletShortfall}`}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700"
+                    >
+                      Nạp ví ngay →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right: Order Summary */}
@@ -688,13 +781,25 @@ function CheckoutContent() {
 
               <button
                 type="submit"
-                disabled={creating}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-[#1d4ca0] active:scale-[0.98] disabled:opacity-60"
+                disabled={creating || (paymentMethod === "wallet" && totalAmount > 0 && !canPayByWallet)}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-[#1d4ca0] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {creating ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Đang tạo mã VietQR PayOS...
+                    {paymentMethod === "wallet" && totalAmount > 0
+                      ? "Đang trừ số dư ví..."
+                      : "Đang tạo mã VietQR PayOS..."}
+                  </>
+                ) : totalAmount === 0 ? (
+                  <>
+                    <Download className="h-4 w-4" />
+                    Nhận học liệu miễn phí ngay
+                  </>
+                ) : paymentMethod === "wallet" ? (
+                  <>
+                    <Wallet className="h-4 w-4" />
+                    Thanh toán ngay bằng Ví ({formatVND(totalAmount)})
                   </>
                 ) : (
                   <>

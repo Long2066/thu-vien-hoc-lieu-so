@@ -4,8 +4,8 @@ import "./globals.css";
 import { LibraryProvider } from "@/context/LibraryContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { CartDrawer } from "@/components/CartDrawer";
 import { QuickPreviewModal } from "@/components/QuickPreviewModal";
+import { QuickDownloadModal } from "@/components/QuickDownloadModal";
 import { ToastContainer } from "@/components/ToastContainer";
 import { AuthModal } from "@/components/AuthModal";
 
@@ -48,7 +48,7 @@ export default function RootLayout({
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
-          <CartDrawer />
+          <QuickDownloadModal />
           <QuickPreviewModal />
           <AuthModal />
           <ToastContainer />

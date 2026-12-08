@@ -2,17 +2,15 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, Download, X } from "lucide-react";
 import { useLibrary } from "@/context/LibraryContext";
 import { InteractiveDeckPreview } from "./InteractiveDeckPreview";
 import { formatVND } from "@/lib/utils";
 
 export function QuickPreviewModal() {
-  const { previewItem, closeQuickPreview, addToCart, isOwned } = useLibrary();
+  const { previewItem, closeQuickPreview, requestDownload } = useLibrary();
 
   if (!previewItem) return null;
-
-  const owned = isOwned(previewItem.id);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-slide">
@@ -66,19 +64,18 @@ export function QuickPreviewModal() {
               Chi tiết
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
-            {!owned && (
-              <button
-                type="button"
-                onClick={() => {
-                  addToCart(previewItem);
-                  closeQuickPreview();
-                }}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-2 text-xs font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" />
-                {previewItem.price === 0 ? "Tải miễn phí" : "Thêm vào giỏ"}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                const target = previewItem;
+                closeQuickPreview();
+                requestDownload(target);
+              }}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-2 text-xs font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {previewItem.price === 0 ? "Tải miễn phí" : "Tải ngay"}
+            </button>
           </div>
         </div>
       </div>

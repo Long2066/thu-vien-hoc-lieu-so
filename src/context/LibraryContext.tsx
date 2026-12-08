@@ -1,7 +1,14 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import type { OrderRecord, ResourceItem, SessionUser } from "@/types/library";
+import { signOut } from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase";
+import type {
+  OrderRecord,
+  ResourceItem,
+  SessionUser,
+  WalletTransaction,
+} from "@/types/library";
 
 export interface ToastMessage {
   id: string;
@@ -43,12 +50,20 @@ interface LibraryContextValue {
   isInCart: (id: string) => boolean;
   owned: OwnedResourceEntry[];
   orders: OrderRecord[];
+  allOrders: OrderRecord[];
+  walletTransactions: WalletTransaction[];
+  savedIds: string[];
+  isSaved: (id: string) => boolean;
+  toggleSaved: (id: string, title?: string) => Promise<void>;
   isOwned: (id: string) => boolean;
   getOrderCodeForResource: (id: string) => number | undefined;
   unlockResources: (entries: OwnedResourceEntry[], order?: OrderRecord) => void;
   previewItem: ResourceItem | null;
   openQuickPreview: (item: ResourceItem) => void;
   closeQuickPreview: () => void;
+  downloadTarget: ResourceItem | null;
+  requestDownload: (item: ResourceItem) => void;
+  closeDownloadModal: () => void;
   toasts: ToastMessage[];
   pushToast: (toast: Omit<ToastMessage, "id">) => void;
   dismissToast: (id: string) => void;
@@ -73,7 +88,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [owned, setOwned] = useState<OwnedResourceEntry[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [allOrders, setAllOrders] = useState<OrderRecord[]>([]);
+  const [walletTransactions, setWalletTransactions] = useState<
+    WalletTransaction[]
+  >([]);
   const [previewItem, setPreviewItem] = useState<ResourceItem | null>(null);
+  const [downloadTarget, setDownloadTarget] = useState<ResourceItem | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -115,6 +135,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       setUser(data.user || null);
       setGoogleOAuthConfigured(Boolean(data.googleOAuthConfigured));
+      setAllOrders(Array.isArray(data.allOrders) ? data.allOrders : []);
+      setWalletTransactions(
+        Array.isArray(data.walletTransactions) ? data.walletTransactions : []
+      );
 
       if (Array.isArray(data.syncedOrders) && data.syncedOrders.length > 0) {
         for (const ord of data.syncedOrders as OrderRecord[]) {
@@ -141,8 +165,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, [unlockResources]);
 
   const logout = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await Promise.allSettled([
+      fetch("/api/auth/logout", { method: "POST" }),
+      signOut(getFirebaseAuth()),
+    ]);
     setUser(null);
+    setAllOrders([]);
+    setWalletTransactions([]);
     pushToast({ title: "Đã đăng xuất tài khoản", variant: "info" });
   }, [pushToast]);
 
@@ -278,6 +307,53 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [isOwned, pushToast, requireAuth, unlockResources]
   );
 
+  const savedIds = user?.savedResourceIds || [];
+
+  const isSaved = useCallback(
+    (id: string) => savedIds.includes(id),
+    [savedIds]
+  );
+
+  const toggleSaved = useCallback(
+    async (resourceId: string, title?: string) => {
+      const execute = async () => {
+        try {
+          const res = await fetch("/api/account/saved", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ resourceId }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Không thể lưu học liệu.");
+          setUser((prev) =>
+            prev
+              ? { ...prev, savedResourceIds: data.savedResourceIds || [] }
+              : prev
+          );
+          pushToast({
+            title: data.saved ? "Đã lưu vào mục Yêu thích" : "Đã bỏ lưu học liệu",
+            description: title,
+            variant: data.saved ? "success" : "info",
+          });
+        } catch (err) {
+          pushToast({
+            title: "Không thể cập nhật mục Yêu thích",
+            description: err instanceof Error ? err.message : undefined,
+            variant: "error",
+          });
+        }
+      };
+
+      requireAuth(
+        () => {
+          void execute();
+        },
+        "Đăng nhập để lưu học liệu vào danh sách yêu thích của bạn."
+      );
+    },
+    [pushToast, requireAuth]
+  );
+
   const removeFromCart = useCallback((id: string) => {
     setCart((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -285,6 +361,24 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const clearCart = useCallback(() => {
     setCart([]);
   }, []);
+
+  const requestDownload = useCallback(
+    (item: ResourceItem) => {
+      requireAuth(() => {
+        if ((item.price || 0) <= 0) {
+          pushToast({
+            title: "Đang tải tệp miễn phí...",
+            description: item.title,
+            variant: "success",
+          });
+          window.location.href = `/api/download/${encodeURIComponent(item.id)}`;
+          return;
+        }
+        setDownloadTarget(item);
+      }, "Đăng nhập bằng Google hoặc Email để tải học liệu.");
+    },
+    [pushToast, requireAuth]
+  );
 
   return (
     <LibraryContext.Provider
@@ -319,12 +413,20 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         isInCart,
         owned,
         orders,
+        allOrders,
+        walletTransactions,
+        savedIds,
+        isSaved,
+        toggleSaved,
         isOwned,
         getOrderCodeForResource,
         unlockResources,
         previewItem,
         openQuickPreview: (item) => setPreviewItem(item),
         closeQuickPreview: () => setPreviewItem(null),
+        downloadTarget,
+        requestDownload,
+        closeDownloadModal: () => setDownloadTarget(null),
         toasts,
         pushToast,
         dismissToast,

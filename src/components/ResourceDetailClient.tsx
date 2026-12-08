@@ -2,15 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Download,
-  ShoppingBag,
-  Zap,
-} from "lucide-react";
+import { CheckCircle2, ChevronRight, Download, Heart } from "lucide-react";
 import type { ResourceItem } from "@/types/library";
 import { InteractiveDeckPreview } from "./InteractiveDeckPreview";
 import { ResourceCard } from "./ResourceCard";
@@ -26,47 +18,8 @@ export function ResourceDetailClient({
   resource,
   related,
 }: ResourceDetailClientProps) {
-  const router = useRouter();
-  const {
-    user,
-    requireAuth,
-    addToCart,
-    isInCart,
-    isOwned,
-    getOrderCodeForResource,
-    setCartOpen,
-  } = useLibrary();
-
-  const owned = isOwned(resource.id);
-  const inCart = isInCart(resource.id);
-  const orderCode = getOrderCodeForResource(resource.id);
-
-  const downloadHref = `/api/download/${resource.id}${
-    orderCode ? `?orderCode=${orderCode}` : ""
-  }`;
-
-  const handleDownload = () => {
-    requireAuth(() => {
-      if (!owned && resource.price === 0) {
-        addToCart(resource, true);
-      }
-      window.location.href = downloadHref;
-    }, "Đăng nhập bằng Google hoặc Email để tải tệp gốc.");
-  };
-
-  const handleBuyNow = () => {
-    requireAuth(() => {
-      if (resource.price === 0) {
-        addToCart(resource, true);
-        window.location.href = downloadHref;
-        return;
-      }
-      if (!inCart) {
-        addToCart(resource, true);
-      }
-      router.push("/thanh-toan");
-    }, "Đăng nhập bằng Google hoặc Email để mua học liệu.");
-  };
+  const { user, isSaved, toggleSaved, requestDownload } = useLibrary();
+  const saved = isSaved(resource.id);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 pb-28 sm:px-6 lg:px-8 lg:pb-16">
@@ -178,60 +131,39 @@ export function ResourceDetailClient({
 
             {/* Actions */}
             <div className="space-y-2.5">
-              {owned || resource.price === 0 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98]"
-                  >
-                    <Download className="h-4 w-4" />
-                    {owned
-                      ? "Tải tệp gốc"
-                      : user
-                      ? "Tải miễn phí"
-                      : "Đăng nhập để tải miễn phí"}
-                  </button>
-                  {user && (
-                    <Link
-                      href="/thu-vien-cua-toi"
-                      className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100"
-                    >
-                      Mở Thư viện
-                    </Link>
-                  )}
-                </>
+              {resource.price === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => requestDownload(resource)}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98]"
+                >
+                  <Download className="h-4 w-4" />
+                  {user ? "Tải miễn phí" : "Đăng nhập để tải miễn phí"}
+                </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
-                  >
-                    <Zap className="h-4 w-4" />
-                    Mua ngay · {formatVND(resource.price)}
-                  </button>
-                  {inCart ? (
-                    <button
-                      type="button"
-                      onClick={() => setCartOpen(true)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 ring-1 ring-blue-200"
-                    >
-                      <Check className="h-4 w-4" />
-                      Đã thêm · Xem giỏ
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => addToCart(resource)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-200 active:scale-[0.98]"
-                    >
-                      <ShoppingBag className="h-4 w-4" />
-                      Thêm vào giỏ
-                    </button>
-                  )}
-                </>
+                <button
+                  type="button"
+                  onClick={() => requestDownload(resource)}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 active:scale-[0.98]"
+                >
+                  <Download className="h-4 w-4" />
+                  Tải ngay · {formatVND(resource.price)}
+                </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => toggleSaved(resource.id, resource.title)}
+                className={cn(
+                  "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 transition active:scale-[0.98]",
+                  saved
+                    ? "bg-rose-50 text-rose-600 ring-rose-200 hover:bg-rose-100"
+                    : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50"
+                )}
+              >
+                <Heart className={cn("h-4 w-4", saved && "fill-current")} />
+                {saved ? "Đã lưu yêu thích" : "Lưu để xem sau"}
+              </button>
             </div>
 
             {/* Compact Hairline Spec Table */}
@@ -294,25 +226,19 @@ export function ResourceDetailClient({
           <span className="font-mono text-lg font-extrabold text-blue-600 tabular-nums">
             {formatVND(resource.price)}
           </span>
-          {owned || resource.price === 0 ? (
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white"
-            >
-              <Download className="h-4 w-4" />
-              Tải ngay
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleBuyNow}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/25"
-            >
-              <Zap className="h-4 w-4" />
-              Mua ngay
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => requestDownload(resource)}
+            className={cn(
+              "inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md active:scale-[0.98]",
+              resource.price === 0
+                ? "bg-emerald-600 shadow-emerald-600/20"
+                : "bg-gradient-to-r from-blue-600 to-blue-700 shadow-blue-600/25"
+            )}
+          >
+            <Download className="h-4 w-4" />
+            {resource.price === 0 ? "Tải miễn phí" : "Tải ngay"}
+          </button>
         </div>
       </div>
     </div>

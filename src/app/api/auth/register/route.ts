@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { createEmailUser, findUserByEmail } from "@/lib/store";
-import { setSessionCookie } from "@/lib/auth";
+import {
+  isValidEmail,
+  setSessionCookie,
+  syncEmailUserToFirebaseAuth,
+} from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
@@ -11,13 +15,13 @@ export async function POST(req: Request) {
 
     if (!name || name.length < 2) {
       return NextResponse.json(
-        { error: "Vui lòng nhập họ tên hợp lệ." },
+        { error: "Vui lòng nhập họ tên tối thiểu 2 ký tự." },
         { status: 400 }
       );
     }
-    if (!email || !email.includes("@")) {
+    if (!isValidEmail(email)) {
       return NextResponse.json(
-        { error: "Địa chỉ email không hợp lệ." },
+        { error: "Địa chỉ email không đúng định dạng (VD: tenban@gmail.com)." },
         { status: 400 }
       );
     }
@@ -36,7 +40,12 @@ export async function POST(req: Request) {
       );
     }
 
+    // Create immediately in Firestore + local store (no mandatory email verification)
     const user = await createEmailUser({ name, email, password });
+
+    // Best-effort sync to Firebase Auth so email accounts also appear in Firebase Auth console
+    await syncEmailUserToFirebaseAuth({ email, password, name });
+
     const sessionUser = {
       id: user.id,
       name: user.name,
@@ -50,7 +59,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, user: sessionUser }, { status: 201 });
   } catch {
     return NextResponse.json(
-      { error: "Không thể đăng ký lúc này." },
+      { error: "Không thể đăng ký lúc này. Vui lòng thử lại." },
       { status: 500 }
     );
   }

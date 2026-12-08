@@ -27,8 +27,8 @@ export function Footer() {
           <Link href="/dai-hoc" className="hover:text-blue-600 transition-colors">
             Slide Đại học
           </Link>
-          <Link href="/thu-vien-cua-toi" className="hover:text-blue-600 transition-colors">
-            Thư viện
+          <Link href="/tai-khoan?tab=wallet" className="hover:text-blue-600 transition-colors">
+            Ví & Tài khoản
           </Link>
         </nav>
 
