@@ -124,7 +124,9 @@ else
 fi
 
 echo "==> [5/8] Cài đặt dependencies cho Web chính và Cổng Admin"
-export NODE_OPTIONS="--max-old-space-size=2048"
+export NODE_OPTIONS="--max-old-space-size=1536"
+export UV_THREADPOOL_SIZE=2
+export NEXT_TELEMETRY_DISABLED=1
 npm install --no-audit --no-fund
 npm --prefix admin-portal install --no-audit --no-fund
 
