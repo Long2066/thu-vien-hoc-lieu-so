@@ -84,13 +84,20 @@ export async function getServerSession(): Promise<SessionUser | null> {
   return verifySessionToken(token);
 }
 
+function isSecureCookie(): boolean {
+  if (process.env.COOKIE_SECURE === "false") return false;
+  if (process.env.COOKIE_SECURE === "true") return true;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "";
+  return process.env.NODE_ENV === "production" && appUrl.startsWith("https://");
+}
+
 export async function setSessionCookie(user: SessionUser): Promise<void> {
   const token = createSessionToken(user);
   const store = await cookies();
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });
