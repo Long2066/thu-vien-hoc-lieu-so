@@ -1,7 +1,7 @@
 const path = require("path");
 
-const WEB_PORT = process.env.WEB_PORT || "28562";
-const ADMIN_PORT = process.env.ADMIN_PORT || "25275";
+const WEB_PORT = process.env.WEB_PORT || "3000";
+const ADMIN_PORT = process.env.ADMIN_PORT || "3001";
 const ROOT_DIR = __dirname;
 
 module.exports = {
@@ -10,7 +10,7 @@ module.exports = {
       name: "hoclieuso-web",
       cwd: ROOT_DIR,
       script: path.join(ROOT_DIR, "node_modules", "next", "dist", "bin", "next"),
-      args: `start -H 0.0.0.0 -p ${WEB_PORT}`,
+      args: `start -H 127.0.0.1 -p ${WEB_PORT}`,
       instances: 1,
       exec_mode: "fork",
       autorestart: true,
@@ -18,7 +18,7 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         PORT: WEB_PORT,
-        HOSTNAME: "0.0.0.0",
+        HOSTNAME: "127.0.0.1",
       },
     },
     {
@@ -33,7 +33,7 @@ module.exports = {
         "bin",
         "next"
       ),
-      args: `start -H 0.0.0.0 -p ${ADMIN_PORT}`,
+      args: `start -H 127.0.0.1 -p ${ADMIN_PORT}`,
       instances: 1,
       exec_mode: "fork",
       autorestart: true,
@@ -41,7 +41,7 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         PORT: ADMIN_PORT,
-        HOSTNAME: "0.0.0.0",
+        HOSTNAME: "127.0.0.1",
       },
     },
   ],
