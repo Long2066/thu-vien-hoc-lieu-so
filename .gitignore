@@ -1,0 +1,19 @@
+node_modules/
+admin-portal/node_modules/
+.next/
+admin-portal/.next/
+out/
+.env
+.env.local
+.env.*.local
+admin-portal/.env
+admin-portal/.env.local
+npm-debug.log*
+firebase-debug.log*
+firestore-debug.log*
+storage/private/*
+!storage/private/.gitkeep
+data/library-db.json
+Triết học/*.pptx
+Triết học/*.ppt
+Triết học/*.zip

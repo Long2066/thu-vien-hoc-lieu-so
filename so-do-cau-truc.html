@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ cấu trúc · Thư viện học liệu số</title>
+<style>
+:root{--ink:#172b44;--muted:#52647a;--blue:#245cba;--line:#cbd8e8;--paper:#fff;--wash:#f3f7fc;--soft:#eaf1fc;--radius:14px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}body{margin:0;background:var(--wash);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.55}button,a,summary{-webkit-tap-highlight-color:transparent}button{font:inherit}a{color:inherit}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:4px}header{background:#fff;border-bottom:1px solid var(--line)}.bar{max-width:1512px;margin:auto;padding:17px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:700}.logo{width:35px;height:35px;color:var(--blue)}.bar nav{display:flex;gap:24px;font-size:13px;font-weight:600}.bar nav a{text-decoration:none}.bar nav a:hover{text-decoration:underline}main{max-width:1512px;margin:auto;padding:44px 32px 64px}.intro{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:32px}.intro h1{font-size:clamp(28px,3vw,42px);line-height:1.2;letter-spacing:-1.3px;font-weight:700;margin:0 0 14px}.intro p{max-width:760px;margin:0;color:var(--muted);font-size:16px}.actions{display:flex;gap:8px;flex-shrink:0}button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 13px;cursor:pointer;font-size:13px;font-weight:600}button:hover{background:var(--soft)}.section-head{display:flex;align-items:center;gap:14px;margin:0 0 20px}.section-head h2{font-size:23px;margin:0;letter-spacing:-.4px}.section-head .rule{height:1px;background:var(--line);flex:1}.section-head span{font-size:13px;color:var(--muted)}.root{width:min(390px,100%);margin:0 auto;background:var(--ink);color:#fff;padding:19px 24px;text-align:center;border-radius:12px;position:relative}.root strong{display:block;font-size:21px;letter-spacing:-.3px}.root span{font-size:13px;color:#d5e0ed}.trunk{height:32px;width:1px;background:var(--line);margin:auto}.branches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;position:relative;align-items:start}.branch{position:relative;min-width:0;padding-top:24px}.branch:before{content:"";position:absolute;top:0;left:-9px;right:-9px;height:1px;background:var(--line)}.branch:first-child:before{left:50%}.branch:last-child:before{right:50%}.branch:after{content:"";position:absolute;top:0;left:50%;height:24px;width:1px;background:var(--line)}.level{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);overflow:hidden}.level-head{background:var(--soft);padding:19px 17px 16px;border-bottom:1px solid var(--line)}.level-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.level-heading h3{margin:0;font-size:21px;font-weight:700;letter-spacing:-.5px}.level-icon{color:var(--blue);width:25px;height:25px;flex-shrink:0}.level-sub{color:var(--muted);font-size:12px;margin:5px 0 0}.filter{font-size:12px;padding:11px 16px;border-bottom:1px solid #e1e8f2;background:#fbfcfe;min-height:61px;color:var(--muted)}.filter strong{color:var(--ink);display:block;font-size:12px}.subjects{padding:5px 12px 12px}.subject{border-bottom:1px solid #e5ebf3}.subject:last-child{border-bottom:0}summary{cursor:pointer;list-style:none;padding:12px 2px;display:flex;gap:9px;align-items:flex-start;font-weight:600;font-size:13px;line-height:1.45}summary::-webkit-details-marker{display:none}summary:before{content:"›";color:var(--blue);font-size:20px;line-height:18px;display:inline-block;transform:rotate(0);width:10px;flex-shrink:0}.subject[open]>summary:before{transform:rotate(90deg)}.subject[open]>summary{color:var(--ink)}.lessons{margin:0 0 12px 7px;padding-left:14px;border-left:1px solid var(--line)}.lesson{position:relative;padding:3px 0 10px 0}.lesson:before{content:"";position:absolute;left:-14px;top:14px;width:9px;height:1px;background:var(--line)}.lesson-name{font-size:12px;font-weight:600}.lesson-kind{font-size:11px;color:var(--muted);display:block;margin:2px 0 6px}.assets{display:flex;flex-wrap:wrap;gap:4px}.asset{display:inline-block;padding:2px 6px;border:1px solid #d5e1f3;border-radius:4px;font-size:10px;color:var(--ink);background:#f5f8fe}.branch-note{font-size:11px;color:var(--muted);padding:0 15px 14px;margin:0}.reading{margin:22px 0 38px;display:flex;align-items:flex-start;gap:12px;background:#fff;border-left:3px solid var(--blue);padding:14px 18px;font-size:13px;color:var(--muted);border-radius:0 8px 8px 0}.reading strong{color:var(--ink)}.reading p{margin:0}.dot{background:var(--blue);width:8px;height:8px;border-radius:50%;margin-top:7px;flex-shrink:0}.path-panel{margin-bottom:42px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:23px 26px}.path-panel h2{margin:0 0 13px;font-size:18px}.path{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.path-item{background:var(--wash);border:1px solid #dce5f1;border-radius:6px;padding:7px 10px}.path-item:last-child{background:var(--soft);font-weight:600}.arrow{color:var(--muted)}.path-panel p{margin:12px 0 0;color:var(--muted);font-size:13px}.overview-root{margin:0 auto 0;max-width:330px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 20px;font-weight:700}.site-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:24px}.site-group{padding:21px 22px;background:#fff;border:1px solid var(--line);border-radius:12px;position:relative}.site-group h3{font-size:16px;margin:0 0 12px}.site-group ul{margin:0;padding:0 0 0 16px;border-left:1px solid var(--line);list-style:none}.site-group li{font-size:13px;margin:9px 0;position:relative;color:var(--muted)}.site-group li:before{content:"";position:absolute;left:-16px;top:10px;width:8px;height:1px;background:var(--line)}.site-group li strong{font-weight:600;color:var(--ink)}.site-group small{display:block;font-size:11px;color:var(--muted);margin:8px 0 0}.access-note{font-size:13px;color:var(--muted);margin:0 0 38px}.journey{background:var(--ink);color:#fff;border-radius:14px;padding:26px 28px}.journey h2{font-size:20px;margin:0 0 17px}.steps{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.step{font-size:13px;border:1px solid #586b82;padding:9px 12px;border-radius:7px;background:#223a55}.steps .arrow{color:#c3d3e6}.journey p{font-size:12px;color:#d2dfed;margin:16px 0 0;max-width:900px}.foot{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:var(--muted);padding:22px 0 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1600px){main{padding-top:54px}.branches{gap:22px}.branch:before{left:-11px;right:-11px}}
+@media(max-width:1100px){.intro{align-items:flex-start;flex-direction:column;gap:20px}.branches{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.branch:before,.branch:after,.trunk{display:none}.branch{padding-top:0}.root{margin-bottom:22px}.site-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-root{margin-bottom:20px}}
+@media(max-width:680px){.bar{padding:14px 20px}.bar nav{gap:13px;font-size:12px}.brand{font-size:13px;gap:8px}.logo{width:28px;height:28px}main{padding:30px 20px 36px}.intro{margin-bottom:28px}.intro h1{letter-spacing:-.8px}.intro p{font-size:14px}.actions{flex-wrap:wrap}.actions button{font-size:12px}.branches{grid-template-columns:1fr}.section-head{flex-wrap:wrap;gap:8px}.section-head h2{font-size:21px}.section-head .rule{display:none}.section-head span{width:100%}.level-heading h3{font-size:22px}.filter{min-height:0}.level-head{padding:17px 18px}.subjects{padding:4px 17px 12px}summary{font-size:14px}.lesson-name{font-size:13px}.asset{font-size:11px}.site-groups{grid-template-columns:1fr}.path-panel{padding:20px}.path{gap:7px;font-size:12px}.path-item{padding:6px 8px}.journey{padding:23px 20px}.steps{gap:8px}.step{font-size:12px}.foot{flex-direction:column;gap:6px}.reading{font-size:12px}.root strong{font-size:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{background:#fff;font-size:11px}.bar nav,.actions{display:none}main{max-width:none;padding:18px 0}.bar{padding:8px 0}.intro{margin-bottom:18px}.intro h1{font-size:27px}.intro p{font-size:12px}.branches{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.branch{padding-top:0}.branch:before,.branch:after,.trunk{display:none}.root{margin-bottom:15px}.level-heading h3{font-size:15px}.level-head{padding:10px}.level-icon{display:none}.filter{padding:8px;min-height:0}.subjects{padding:0 6px 8px}summary{font-size:10px;padding:8px 0}.lesson-name{font-size:10px}.lesson-kind,.asset{font-size:9px}.site-groups{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.site-group{padding:12px}.site-group li{font-size:10px}.section-head h2{font-size:18px}.reading{margin:14px 0}.path-panel{margin-bottom:20px;padding:14px}.journey{background:#fff;color:var(--ink);border:1px solid var(--line)}.step{background:#fff;color:var(--ink);font-size:10px}.journey p,.steps .arrow{color:var(--muted)}.foot{font-size:10px}.level,.site-group,.path-panel,.journey{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><svg class="logo" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8c5-2 9-1 13 2 4-3 8-4 13-2v22c-5-2-9-1-13 2-4-3-8-4-13-2V8Z" stroke="currentColor" stroke-width="2"/><path d="M18 10v22M9 14l5 1M9 19l5 1M22 15l5-1M22 20l5-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Thư viện học liệu số</div><nav aria-label="Các phần sơ đồ"><a href="#hoc-lieu">Cây học liệu</a><a href="#tong-the">Toàn bộ website</a></nav></div></header>
+<main>
+<div class="intro"><div><h1>Một thư viện, năm cấp học.</h1><p>Sơ đồ cấu trúc website bán slide, giáo án và tài liệu giảng dạy. Mở từng môn để xem bài học và những học liệu nằm bên trong.</p></div><div class="actions"><button id="expand" type="button">Mở tất cả các môn</button><button id="collapse" type="button">Thu gọn</button><button id="print" type="button" aria-label="In sơ đồ hoặc lưu thành PDF">In sơ đồ</button></div></div>
+<section id="hoc-lieu" aria-labelledby="tree-title"><div class="section-head"><h2 id="tree-title">Cấu trúc kho học liệu</h2><div class="rule"></div><span>Cấp học → Môn học → Bài học → Học liệu</span></div>
+<div class="root"><strong>Kho học liệu</strong><span>Tìm kiếm chung trên toàn thư viện</span></div><div class="trunk" aria-hidden="true"></div><div class="branches" id="branches"></div>
+<div class="reading"><span class="dot" aria-hidden="true"></span><p><strong>Cách tổ chức:</strong> lớp, độ tuổi, ngành học và bộ sách là bộ lọc bên trong từng cấp học; không thay thế môn hoặc bài học. Mầm non dùng lĩnh vực/hoạt động thay cho môn. Có thể thêm chương/chủ đề để gom các bài khi số lượng lớn.</p></div></section>
+<section class="path-panel" aria-labelledby="path-title"><h2 id="path-title">Ví dụ một đường dẫn đến học liệu</h2><div class="path" aria-label="Kho học liệu, Tiểu học, Toán, Phép cộng trong phạm vi 10, Slide bài giảng"><span class="path-item">Kho học liệu</span><span class="arrow" aria-hidden="true">→</span><span class="path-item">Tiểu học</span><span class="arrow" aria-hidden="true">→</span><span class="path-item">Toán</span><span class="arrow" aria-hidden="true">→</span><span class="path-item">Phép cộng trong phạm vi 10</span><span class="arrow" aria-hidden="true">→</span><span class="path-item">Slide bài giảng</span></div><p>Bộ lọc đang chọn: <strong>Lớp 1</strong>. Một bài có thể có nhiều slide, giáo án, phiếu học tập, đề kiểm tra hoặc một bộ học liệu kết hợp. Mỗi sản phẩm có trang chi tiết, bản xem trước, giá và quyền sử dụng riêng.</p></section>
+<section id="tong-the" aria-labelledby="site-title"><div class="section-head"><h2 id="site-title">Toàn bộ website</h2><div class="rule"></div><span>Các khu vực và trang chức năng</span></div><div class="overview-root">Trang chủ · Thư viện học liệu số</div><div class="trunk" aria-hidden="true"></div><div class="site-groups">
+<article class="site-group"><h3>Khám phá học liệu</h3><ul><li><strong>Kho học liệu</strong><small>5 cấp học theo cây phía trên</small></li><li>Tìm kiếm & bộ lọc</li><li>Chi tiết học liệu<small>Xem trước, giá, định dạng, bản quyền</small></li><li>Học liệu miễn phí</li><li>Bộ học liệu / combo</li><li>Bài viết & hướng dẫn</li></ul></article>
+<article class="site-group"><h3>Mua & nhận tài liệu</h3><ul><li>Giỏ hàng</li><li>Đăng nhập / đăng ký</li><li>Thanh toán</li><li>Trạng thái đơn hàng<small>Chờ thanh toán / đã thanh toán / cần hỗ trợ</small></li><li><strong>Thư viện của tôi</strong><small>Học liệu đã mua, tải lại, cập nhật</small></li><li>Lịch sử mua & hồ sơ cá nhân</li></ul></article>
+<article class="site-group"><h3>Thông tin & hỗ trợ</h3><ul><li>Giới thiệu thư viện</li><li>Liên hệ & hỗ trợ</li><li>Hướng dẫn mua / tải tệp</li><li>Câu hỏi thường gặp</li><li>Điều khoản & quyền sử dụng</li><li>Chính sách thanh toán / hoàn tiền</li><li>Bảo mật & phản ánh bản quyền</li></ul></article>
+<article class="site-group"><h3>Quản trị riêng</h3><ul><li><strong>Cấp học → Môn → Bài</strong><small>Thêm, sửa và sắp xếp danh mục</small></li><li>Sản phẩm & tệp học liệu</li><li>Giá bán & combo</li><li>Đơn hàng & thanh toán</li><li>Khách hàng & quyền tải</li><li>Nội dung & hỗ trợ</li><li>Báo cáo bán hàng</li></ul></article>
+</div><p class="access-note">Khu quản trị là khu vực riêng, chỉ tài khoản được phân quyền truy cập; không hiển thị như một mục mua sắm của khách hàng.</p></section>
+<section class="journey" aria-labelledby="journey-title"><h2 id="journey-title">Luồng mua học liệu</h2><div class="steps"><span class="step">Chọn cấp học</span><span class="arrow" aria-hidden="true">→</span><span class="step">Chọn môn</span><span class="arrow" aria-hidden="true">→</span><span class="step">Chọn bài</span><span class="arrow" aria-hidden="true">→</span><span class="step">Xem trước học liệu</span><span class="arrow" aria-hidden="true">→</span><span class="step">Đăng nhập & thanh toán</span><span class="arrow" aria-hidden="true">→</span><span class="step">Tải trong thư viện cá nhân</span></div><p>Hệ thống chỉ cấp quyền tải tệp gốc sau khi máy chủ xác nhận thanh toán. Học liệu miễn phí có luồng nhận riêng, không cần bước thanh toán.</p></section>
+<footer class="foot"><span>Bản đề xuất cấu trúc · Chưa phải website bán hàng hoạt động</span><span>Tên môn và bài minh họa; có thể bổ sung theo kho tài liệu thực tế.</span></footer><p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+</main>
+<script>
+'use strict';
+const levels=[
+ {name:'Mầm non',icon:'flower',sub:'Lĩnh vực & hoạt động',filter:'Độ tuổi, chủ đề',value:'Nhà trẻ · 3–4 · 4–5 · 5–6 tuổi',note:'Bài được hiểu là hoạt động hoặc chủ đề dành cho trẻ.',subjects:[
+ ['Làm quen với toán',['Nhận biết hình tròn, hình vuông','Đếm và so sánh trong phạm vi 5']],
+ ['Phát triển ngôn ngữ',['Kể chuyện: Đôi bạn nhỏ','Làm quen với chữ cái']],
+ ['Khám phá khoa học',['Các bộ phận của cây','Vật chìm và vật nổi']],
+ ['Khám phá xã hội',['Gia đình của bé','Nghề nghiệp quanh em']],
+ ['Âm nhạc',['Vận động theo nhịp','Làm quen với nhạc cụ']],
+ ['Tạo hình',['Vẽ ngôi nhà của bé','Nặn các loại quả']],
+ ['Phát triển thể chất',['Bật qua chướng ngại vật','Đi thăng bằng']],
+ ['Tình cảm & kỹ năng xã hội',['Nhận biết cảm xúc','Cùng chơi và chia sẻ']]
+ ]},
+ {name:'Tiểu học',icon:'book',sub:'Từ lớp 1 đến lớp 5',filter:'Lớp, bộ sách, học kỳ',value:'Lớp 1 · 2 · 3 · 4 · 5',note:'Chỉ hiển thị môn phù hợp với lớp và bộ sách đã chọn.',subjects:[
+ ['Toán',['Phép cộng trong phạm vi 10','Phân số']],
+ ['Tiếng Việt',['Luyện đọc theo chủ đề','Viết đoạn văn tả đồ vật']],
+ ['Ngoại ngữ',['Chào hỏi và giới thiệu','Đồ dùng học tập']],
+ ['Đạo đức',['Giữ lời hứa','Bảo vệ của công']],
+ ['Tự nhiên & Xã hội',['Cơ thể em','Cây cối quanh em']],
+ ['Khoa học',['Sự chuyển thể của nước','Năng lượng và đời sống']],
+ ['Lịch sử & Địa lý',['Địa phương em','Thiên nhiên Việt Nam']],
+ ['Tin học',['Làm quen bàn phím','Sắp xếp thông tin']],
+ ['Công nghệ',['Sản phẩm công nghệ','Lắp ghép mô hình']],
+ ['Âm nhạc',['Hát theo chủ đề','Đọc tiết tấu']],
+ ['Mỹ thuật',['Màu sắc quanh em','Tạo hình từ vật liệu']],
+ ['Giáo dục thể chất',['Đội hình đội ngũ','Bài tập vận động cơ bản']],
+ ['Hoạt động trải nghiệm',['Em và trường học','Chăm sóc bản thân']]
+ ]},
+ {name:'THCS',icon:'compass',sub:'Từ lớp 6 đến lớp 9',filter:'Lớp, bộ sách, học kỳ',value:'Lớp 6 · 7 · 8 · 9',note:'Môn tích hợp có thể gắn thêm phân môn để lọc nội dung.',subjects:[
+ ['Toán',['Tập hợp các số nguyên','Phương trình bậc nhất']],
+ ['Ngữ văn',['Đọc hiểu truyện ngắn','Viết bài văn nghị luận']],
+ ['Ngoại ngữ',['Các thì cơ bản','Giao tiếp theo chủ đề']],
+ ['Khoa học tự nhiên',['Tế bào','Lực và chuyển động']],
+ ['Lịch sử & Địa lý',['Các nền văn minh cổ đại','Khí hậu Việt Nam']],
+ ['Giáo dục công dân',['Tôn trọng sự thật','Quyền và nghĩa vụ công dân']],
+ ['Tin học',['Thuật toán','Bảng tính điện tử']],
+ ['Công nghệ',['Trồng trọt','Mạch điện cơ bản']],
+ ['Âm nhạc',['Đọc nhạc','Nhạc cụ và hòa tấu']],
+ ['Mỹ thuật',['Bố cục tranh','Thiết kế sản phẩm']],
+ ['Giáo dục thể chất',['Chạy cự ly ngắn','Kỹ thuật cầu lông']],
+ ['Trải nghiệm & hướng nghiệp',['Kỹ năng hợp tác','Khám phá nghề nghiệp']],
+ ['Giáo dục địa phương',['Di sản địa phương','Môi trường sống quanh em']]
+ ]},
+ {name:'THPT',icon:'atom',sub:'Từ lớp 10 đến lớp 12',filter:'Lớp, bộ sách, học kỳ',value:'Lớp 10 · 11 · 12',note:'Hiển thị môn và chuyên đề phù hợp với lựa chọn của người dùng.',subjects:[
+ ['Toán',['Hàm số bậc hai','Đạo hàm']],
+ ['Ngữ văn',['Đọc hiểu thơ','Nghị luận xã hội']],
+ ['Ngoại ngữ',['Mệnh đề quan hệ','Kỹ năng đọc hiểu']],
+ ['Vật lý',['Chuyển động thẳng','Dao động điều hòa']],
+ ['Hóa học',['Cấu tạo nguyên tử','Liên kết hóa học']],
+ ['Sinh học',['Trao đổi chất','Di truyền học']],
+ ['Lịch sử',['Văn minh thế giới','Lịch sử Việt Nam theo chủ đề']],
+ ['Địa lý',['Dân số và đô thị hóa','Địa lý kinh tế']],
+ ['Giáo dục kinh tế & pháp luật',['Thị trường','Quyền và nghĩa vụ công dân']],
+ ['Tin học',['Lập trình cơ bản','Cơ sở dữ liệu']],
+ ['Công nghệ',['Thiết kế kỹ thuật','Công nghệ trồng trọt']],
+ ['Âm nhạc / Mỹ thuật',['Phân tích tác phẩm âm nhạc','Thiết kế đồ họa']],
+ ['Giáo dục thể chất',['Kỹ thuật bóng chuyền','Rèn luyện thể lực']],
+ ['Giáo dục quốc phòng & an ninh',['Kiến thức quốc phòng','Trách nhiệm công dân']],
+ ['Trải nghiệm & địa phương',['Định hướng nghề nghiệp','Tìm hiểu địa phương']]
+ ]},
+ {name:'Đại học',icon:'cap',sub:'Học phần đại cương & chuyên ngành',filter:'Ngành, chương trình, học kỳ',value:'Theo ngành / chuyên ngành',note:'Tên học phần và bài linh hoạt theo chương trình của từng trường.',subjects:[
+ ['Toán cao cấp',['Ma trận và định thức','Đạo hàm nhiều biến']],
+ ['Xác suất & Thống kê',['Biến ngẫu nhiên','Kiểm định giả thuyết']],
+ ['Triết học',['Vật chất và ý thức','Nhận thức luận']],
+ ['Ngoại ngữ học thuật',['Đọc tài liệu học thuật','Viết đoạn văn học thuật']],
+ ['Nhập môn lập trình',['Biến và kiểu dữ liệu','Hàm và cấu trúc điều khiển']],
+ ['Kinh tế vi mô',['Cung và cầu','Hành vi người tiêu dùng']],
+ ['Tâm lý học giáo dục',['Động cơ học tập','Đặc điểm người học']],
+ ['Phương pháp nghiên cứu',['Xây dựng câu hỏi nghiên cứu','Thu thập và phân tích dữ liệu']]
+ ]}
+];
+const icons={flower:'<circle cx="12" cy="12" r="3"/><path d="M12 9C5 3 8 0 12 5c4-5 7-2 0 4Zm3 3c6-7 9-4 4 0 5 4 2 7-4 0Zm-3 3c7 6 4 9 0 4-4 5-7 2 0-4Zm-3-3C3 19 0 16 5 12 0 8 3 5 9 12Z"/>',book:'<path d="M3 4c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V4Zm9 2v16M6 9l3 1M15 10l3-1"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m15 8-2 6-5 2 2-6 5-2Z"/>',atom:'<ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1"/>',cap:'<path d="m2 8 10-5 10 5-10 5L2 8Zm4 2v7c4 3 8 3 12 0v-7M22 8v9"/>'};
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+levels.forEach((level,i)=>{
+ const branch=el('article','branch');branch.setAttribute('aria-labelledby','level-'+i);
+ const panel=el('div','level');const head=el('div','level-head');const heading=el('div','level-heading');const title=el('h3','',level.name);title.id='level-'+i;heading.append(title);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.5');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('class','level-icon');svg.setAttribute('aria-hidden','true');svg.innerHTML=icons[level.icon];heading.append(svg);head.append(heading,el('p','level-sub',level.sub));panel.append(head);
+ const filter=el('div','filter');filter.append(el('strong','',level.filter),document.createTextNode(level.value));panel.append(filter);
+ const subjects=el('div','subjects');level.subjects.forEach(([name,lessons],j)=>{const details=el('details','subject');if(j===0)details.open=true;details.append(el('summary','',name));const list=el('div','lessons');lessons.forEach((name,k)=>{const lesson=el('div','lesson');lesson.append(el('div','lesson-name',name),el('span','lesson-kind',i===0?'Hoạt động minh họa':'Bài học minh họa'));const assets=el('div','assets');const kinds=i===4?['Slide','Đề cương','Bài tập']:i===0?['Slide','Giáo án','Tranh / phiếu']:['Slide','Giáo án','Phiếu bài tập'];kinds.forEach(t=>assets.append(el('span','asset',t)));lesson.append(assets);list.append(lesson)});details.append(list);subjects.append(details)});panel.append(subjects,el('p','branch-note',level.note));branch.append(panel);document.getElementById('branches').append(branch);
+});
+document.getElementById('expand').addEventListener('click',()=>{document.querySelectorAll('.subject').forEach(x=>x.open=true);document.getElementById('announce').textContent='Đã mở tất cả các môn và bài minh họa.'});
+document.getElementById('collapse').addEventListener('click',()=>{document.querySelectorAll('.subject').forEach(x=>x.open=false);document.getElementById('announce').textContent='Đã thu gọn tất cả các môn.'});
+document.getElementById('print').addEventListener('click',()=>window.print());
+</script>
+</body>
+</html>

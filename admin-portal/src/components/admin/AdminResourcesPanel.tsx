@@ -1,0 +1,706 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  BookMarked,
+  Edit3,
+  GraduationCap,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import type {
+  CoverTheme,
+  LevelKey,
+  ResourceFormat,
+  ResourceItem,
+  ResourceKind,
+  ThptSubject,
+} from "@/types/library";
+import { useLibrary } from "@/context/LibraryContext";
+import { cn, formatVND } from "@/lib/utils";
+
+const ALL_FORMATS: ResourceFormat[] = ["PPTX", "DOCX", "PDF", "CANVA", "ZIP"];
+
+const DEFAULT_FORM = {
+  id: "",
+  title: "",
+  shortDescription: "",
+  description: "",
+  level: "thpt" as LevelKey,
+  kind: "slide" as ResourceKind,
+  formats: ["PPTX"] as ResourceFormat[],
+  grade: 12 as 10 | 11 | 12,
+  semester: "HK1" as "HK1" | "HK2" | "Chuyên đề",
+  subjectId: "sub-toan",
+  chapterId: "",
+  lessonId: "",
+  styleTag: "Khóa luận tốt nghiệp",
+  tags: "",
+  price: 39000,
+  originalPrice: 59000,
+  slideCount: 32,
+  fileSize: "18.0 MB",
+  coverTheme: "blue" as CoverTheme,
+  coverImage: "",
+  filePath: "",
+  featured: false,
+};
+
+interface AdminResourcesPanelProps {
+  resources: ResourceItem[];
+  subjects: ThptSubject[];
+  adminHeaders: Record<string, string>;
+  onRefresh: () => Promise<void>;
+}
+
+export function AdminResourcesPanel({
+  resources,
+  subjects,
+  adminHeaders,
+  onRefresh,
+}: AdminResourcesPanelProps) {
+  const { pushToast } = useLibrary();
+  const [form, setForm] = useState(DEFAULT_FORM);
+  const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingSource, setUploadingSource] = useState(false);
+  const [filterLevel, setFilterLevel] = useState<"all" | LevelKey | "free">("all");
+  const [search, setSearch] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const selectedSubject = useMemo(
+    () => subjects.find((s) => s.id === form.subjectId),
+    [subjects, form.subjectId]
+  );
+
+  const availableChapters = useMemo(
+    () => (selectedSubject?.chapters || []).filter((c) => c.grade === form.grade),
+    [selectedSubject, form.grade]
+  );
+
+  const availableLessons = useMemo(
+    () => availableChapters.find((c) => c.id === form.chapterId)?.lessons || [],
+    [availableChapters, form.chapterId]
+  );
+
+  const visibleResources = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return resources.filter((r) => {
+      if (filterLevel === "free" && r.price > 0) return false;
+      if (
+        filterLevel !== "all" &&
+        filterLevel !== "free" &&
+        r.level !== filterLevel
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.title.toLowerCase().includes(q) ||
+        (r.subjectName || "").toLowerCase().includes(q) ||
+        (r.styleTag || "").toLowerCase().includes(q)
+      );
+    });
+  }, [resources, filterLevel, search]);
+
+  const toggleFormat = (fmt: ResourceFormat) => {
+    setForm((prev) => {
+      const exists = prev.formats.includes(fmt);
+      const next = exists
+        ? prev.formats.filter((f) => f !== fmt)
+        : [...prev.formats, fmt];
+      return { ...prev, formats: next.length > 0 ? next : ["PPTX"] };
+    });
+  };
+
+  const handleUploadFile = async (file: File, kind: "preview" | "source") => {
+    if (kind === "preview") setUploadingCover(true);
+    else setUploadingSource(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", kind);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: adminHeaders,
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload thất bại");
+      if (kind === "preview") {
+        setForm((prev) => ({ ...prev, coverImage: data.url }));
+        pushToast({ title: "Đã tải lên ảnh bìa", variant: "success" });
+      } else {
+        setForm((prev) => ({
+          ...prev,
+          filePath: data.filePath,
+          fileSize: data.fileSize || prev.fileSize,
+        }));
+        pushToast({
+          title: "Đã tải lên tệp gốc bảo mật",
+          description: data.filePath,
+          variant: "success",
+        });
+      }
+    } catch (err) {
+      pushToast({
+        title: "Lỗi tải tệp",
+        description: err instanceof Error ? err.message : "Thử lại sau.",
+        variant: "error",
+      });
+    } finally {
+      if (kind === "preview") setUploadingCover(false);
+      else setUploadingSource(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/resources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...adminHeaders },
+        body: JSON.stringify({
+          ...form,
+          id: form.id || undefined,
+          tags: form.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu học liệu");
+      pushToast({
+        title: form.id ? "Đã cập nhật học liệu" : "Đã đăng học liệu mới",
+        description: data.resource.title,
+        variant: "success",
+      });
+      setForm(DEFAULT_FORM);
+      await onRefresh();
+    } catch (err) {
+      pushToast({
+        title: "Lưu thất bại",
+        description: err instanceof Error ? err.message : "Thử lại sau.",
+        variant: "error",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEdit = (item: ResourceItem) => {
+    setForm({
+      id: item.id,
+      title: item.title,
+      shortDescription: item.shortDescription,
+      description: item.description,
+      level: item.level,
+      kind: item.kind,
+      formats: item.formats,
+      grade: item.grade || 12,
+      semester: item.semester || "HK1",
+      subjectId: item.subjectId || subjects[0]?.id || "sub-toan",
+      chapterId: item.chapterId || "",
+      lessonId: item.lessonId || "",
+      styleTag: item.styleTag || "Khóa luận tốt nghiệp",
+      tags: item.tags.join(", "),
+      price: item.price,
+      originalPrice: item.originalPrice || 0,
+      slideCount: item.slideCount || 30,
+      fileSize: item.fileSize,
+      coverTheme: item.coverTheme,
+      coverImage: item.coverImage || "",
+      filePath: item.filePath || "",
+      featured: Boolean(item.featured),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = async (id: string) => {
+    const res = await fetch(`/api/resources/${id}`, {
+      method: "DELETE",
+      headers: adminHeaders,
+    });
+    if (res.ok) {
+      pushToast({ title: "Đã xóa học liệu", variant: "success" });
+      setConfirmDeleteId(null);
+      await onRefresh();
+    }
+  };
+
+  const thptCount = resources.filter((r) => r.level === "thpt").length;
+  const uniCount = resources.filter((r) => r.level === "dai-hoc").length;
+
+  return (
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      {/* Form */}
+      <form
+        onSubmit={handleSave}
+        className="xl:col-span-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-blue-900/[0.07] space-y-4 h-fit"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            {form.id ? "Chỉnh sửa học liệu" : "Thêm học liệu mới"}
+          </h2>
+          {form.id && (
+            <button
+              type="button"
+              onClick={() => setForm(DEFAULT_FORM)}
+              className="text-xs font-semibold text-blue-600 hover:underline"
+            >
+              Tạo mới
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
+          <button
+            type="button"
+            onClick={() =>
+              setForm((f) => ({ ...f, level: "thpt", coverTheme: "blue" }))
+            }
+            className={cn(
+              "flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition",
+              form.level === "thpt"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-600"
+            )}
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            THPT (KNTT)
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setForm((f) => ({
+                ...f,
+                level: "dai-hoc",
+                kind: "slide",
+                coverTheme: "indigo",
+              }))
+            }
+            className={cn(
+              "flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition",
+              form.level === "dai-hoc"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-600"
+            )}
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            Slide Đại học
+          </button>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">
+            Tiêu đề học liệu *
+          </label>
+          <input
+            type="text"
+            required
+            value={form.title}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            placeholder={
+              form.level === "thpt"
+                ? "Slide Toán 12 (KNTT) – Bài 2: GTLN và GTNN"
+                : "Slide Bảo vệ Đồ án – Modern Blue"
+            }
+            className="min-h-[42px] w-full rounded-xl bg-slate-50 px-3.5 text-sm ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        {form.level === "thpt" ? (
+          <div className="rounded-2xl bg-blue-50/50 p-3.5 ring-1 ring-blue-100 space-y-2.5">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">
+              THPT · Bộ sách Kết nối tri thức
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={form.grade}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    grade: Number(e.target.value) as 10 | 11 | 12,
+                    chapterId: "",
+                    lessonId: "",
+                  })
+                }
+                className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs font-semibold ring-1 ring-slate-200"
+              >
+                <option value={10}>Lớp 10</option>
+                <option value={11}>Lớp 11</option>
+                <option value={12}>Lớp 12</option>
+              </select>
+              <select
+                value={form.subjectId}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    subjectId: e.target.value,
+                    chapterId: "",
+                    lessonId: "",
+                  })
+                }
+                className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs font-semibold ring-1 ring-slate-200"
+              >
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {availableChapters.length > 0 && (
+              <div className="grid grid-cols-1 gap-2">
+                <select
+                  value={form.chapterId}
+                  onChange={(e) =>
+                    setForm({ ...form, chapterId: e.target.value, lessonId: "" })
+                  }
+                  className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs ring-1 ring-slate-200"
+                >
+                  <option value="">-- Chọn chương --</option>
+                  {availableChapters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                {availableLessons.length > 0 && (
+                  <select
+                    value={form.lessonId}
+                    onChange={(e) =>
+                      setForm({ ...form, lessonId: e.target.value })
+                    }
+                    className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs ring-1 ring-slate-200"
+                  >
+                    <option value="">-- Chọn bài học --</option>
+                    {availableLessons.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.code ? `${l.code}: ` : ""}
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-sky-50/60 p-3.5 ring-1 ring-sky-200/70 space-y-2">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">
+              Nhóm Slide Đại học (hiển thị trực tiếp)
+            </span>
+            <input
+              type="text"
+              value={form.styleTag}
+              onChange={(e) => setForm({ ...form, styleTag: e.target.value })}
+              placeholder="Khóa luận tốt nghiệp, NCKH, Thuyết trình nhóm..."
+              className="min-h-[38px] w-full rounded-xl bg-white px-3 text-xs ring-1 ring-slate-200"
+            />
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Loại học liệu
+            </label>
+            <select
+              value={form.kind}
+              onChange={(e) =>
+                setForm({ ...form, kind: e.target.value as ResourceKind })
+              }
+              className="min-h-[40px] w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold ring-1 ring-slate-200"
+            >
+              <option value="slide">Slide bài giảng</option>
+              <option value="giao-an">Giáo án Word</option>
+              <option value="phieu-bai-tap">Phiếu bài tập</option>
+              <option value="de-kiem-tra">Đề kiểm tra</option>
+              <option value="combo">Combo trọn bộ</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Tông màu thẻ
+            </label>
+            <select
+              value={form.coverTheme}
+              onChange={(e) =>
+                setForm({ ...form, coverTheme: e.target.value as CoverTheme })
+              }
+              className="min-h-[40px] w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold ring-1 ring-slate-200"
+            >
+              <option value="blue">Electric Sapphire</option>
+              <option value="navy">Cyber Cobalt Navy</option>
+              <option value="indigo">Royal Blue Indigo</option>
+              <option value="emerald">Ocean Cyan Teal</option>
+              <option value="amber">Ice Sky Glass</option>
+              <option value="rose">Periwinkle Glass</option>
+              <option value="slate">Frosted Blue Slate</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Formats */}
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            Định dạng tệp
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_FORMATS.map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => toggleFormat(fmt)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold transition",
+                  form.formats.includes(fmt)
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-blue-50"
+                )}
+              >
+                {fmt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Giá bán (đ)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={1000}
+              value={form.price}
+              onChange={(e) =>
+                setForm({ ...form, price: Number(e.target.value) })
+              }
+              className="min-h-[40px] w-full rounded-xl bg-slate-50 px-2.5 font-mono text-xs font-bold ring-1 ring-slate-200"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Giá gốc (đ)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={1000}
+              value={form.originalPrice}
+              onChange={(e) =>
+                setForm({ ...form, originalPrice: Number(e.target.value) })
+              }
+              className="min-h-[40px] w-full rounded-xl bg-slate-50 px-2.5 font-mono text-xs ring-1 ring-slate-200"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Số Slide
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={form.slideCount}
+              onChange={(e) =>
+                setForm({ ...form, slideCount: Number(e.target.value) })
+              }
+              className="min-h-[40px] w-full rounded-xl bg-slate-50 px-2.5 font-mono text-xs ring-1 ring-slate-200"
+            />
+          </div>
+        </div>
+
+        <textarea
+          rows={2}
+          value={form.shortDescription}
+          onChange={(e) =>
+            setForm({ ...form, shortDescription: e.target.value })
+          }
+          placeholder="Mô tả ngắn gọn nội dung học liệu..."
+          className="w-full rounded-xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+        />
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-3 text-center hover:bg-blue-50">
+            <Upload className="h-4 w-4 text-blue-600" />
+            <span className="mt-1 text-[11px] font-semibold text-slate-700">
+              {uploadingCover
+                ? "Đang tải..."
+                : form.coverImage
+                ? "Ảnh bìa ✓"
+                : "Tải ảnh bìa"}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleUploadFile(f, "preview");
+              }}
+            />
+          </label>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-3 text-center hover:bg-emerald-50">
+            <Upload className="h-4 w-4 text-emerald-600" />
+            <span className="mt-1 text-[11px] font-semibold text-slate-700">
+              {uploadingSource
+                ? "Đang tải..."
+                : form.filePath
+                ? "File gốc ✓"
+                : "Tải file gốc"}
+            </span>
+            <input
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleUploadFile(f, "source");
+              }}
+            />
+          </label>
+        </div>
+
+        <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.featured}
+            onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+          />
+          Đánh dấu nổi bật
+        </label>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-600 disabled:opacity-60"
+        >
+          <Plus className="h-4 w-4" />
+          {saving ? "Đang lưu..." : form.id ? "Lưu thay đổi" : "Đăng học liệu"}
+        </button>
+      </form>
+
+      {/* Right List */}
+      <div className="xl:col-span-7 space-y-4">
+        <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-blue-900/[0.07]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { k: "all", label: `Tất cả (${resources.length})` },
+                { k: "thpt", label: `THPT (${thptCount})` },
+                { k: "dai-hoc", label: `Đại học (${uniCount})` },
+                { k: "free", label: "0đ" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.k}
+                type="button"
+                onClick={() => setFilterLevel(tab.k)}
+                className={cn(
+                  "min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition",
+                  filterLevel === tab.k
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "bg-slate-50 text-slate-600 hover:bg-blue-50"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Lọc nhanh theo tên học liệu, môn, phong cách..."
+              className="min-h-[38px] w-full rounded-xl bg-slate-50 pl-9 pr-3 text-xs ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {visibleResources.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-2xs ring-1 ring-blue-900/[0.06] sm:flex-row sm:items-center sm:justify-between hover:ring-blue-500/25 transition"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
+                      item.level === "thpt"
+                        ? "bg-blue-50 text-blue-700"
+                        : "bg-sky-50 text-sky-700"
+                    )}
+                  >
+                    {item.level === "thpt"
+                      ? `KNTT · L${item.grade} · ${item.subjectName || ""}`
+                      : `Đại học · ${item.styleTag || "Slide"}`}
+                  </span>
+                  {item.featured && (
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  )}
+                  {item.filePath && (
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      Có file gốc
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-1 text-sm font-bold text-slate-900 line-clamp-1">
+                  {item.title}
+                </h3>
+                <div className="mt-1 flex items-center gap-2.5 text-xs text-slate-500">
+                  <span className="font-mono font-bold text-blue-600">
+                    {formatVND(item.price)}
+                  </span>
+                  <span>· {item.formats.join(", ")}</span>
+                  <span className="font-mono">{item.downloads} tải</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleEdit(item)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Sửa
+                </button>
+                {confirmDeleteId === item.id ? (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    className="inline-flex min-h-[36px] items-center rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Xóa ngay
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(item.id)}
+                    aria-label="Xóa"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
