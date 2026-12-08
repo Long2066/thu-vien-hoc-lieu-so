@@ -38,7 +38,11 @@ fi
 
 if [ "$NEED_NODE" -eq 1 ]; then
   echo "    Đang cài đặt Node.js 20 LTS..."
-  curl -fsSL https://deb.nodesource.com/setup_20.x | $SUDO -E bash -
+  if [ -n "$SUDO" ]; then
+    curl -fsSL https://deb.nodesource.com/setup_20.x | $SUDO -E bash -
+  else
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  fi
   $SUDO apt-get install -y nodejs
 fi
 
@@ -174,11 +178,10 @@ EOF
 rm -f /etc/nginx/sites-enabled/default
 ln -sf /etc/nginx/sites-available/hoclieuso /etc/nginx/sites-enabled/hoclieuso
 nginx -t
-if command -v systemctl >/dev/null 2>&1 && systemctl is-system-running >/dev/null 2>&1; then
-  systemctl enable nginx || true
-  systemctl restart nginx
+if pgrep -x nginx >/dev/null 2>&1; then
+  nginx -s reload
 else
-  service nginx restart || nginx -s reload || nginx
+  nginx
 fi
 
 echo "==> [8/8] Khởi chạy 2 ứng dụng Next.js bằng PM2"
