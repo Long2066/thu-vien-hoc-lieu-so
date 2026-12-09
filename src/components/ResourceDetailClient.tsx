@@ -2,7 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Download, Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  Heart,
+} from "lucide-react";
 import type { ResourceItem } from "@/types/library";
 import { InteractiveDeckPreview } from "./InteractiveDeckPreview";
 import { ResourceCard } from "./ResourceCard";
@@ -18,15 +25,33 @@ export function ResourceDetailClient({
   resource,
   related,
 }: ResourceDetailClientProps) {
+  const router = useRouter();
   const { user, isSaved, toggleSaved, requestDownload } = useLibrary();
   const saved = isSaved(resource.id);
 
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(resource.level === "thpt" ? "/thpt" : "/dai-hoc");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 pb-28 sm:px-6 lg:px-8 lg:pb-16">
+      <button
+        type="button"
+        onClick={handleBack}
+        className="mb-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-xs ring-1 ring-slate-900/10 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 active:scale-[0.98]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Quay lại
+      </button>
+
       {/* Breadcrumb */}
       <nav
         aria-label="Đường dẫn"
-        className="mb-6 flex items-center gap-1.5 text-xs font-medium text-slate-500"
+        className="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
       >
         <Link href="/" className="hover:text-blue-600">
           Khám phá

@@ -2,16 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookMarked,
-  Compass,
-  GraduationCap,
-  Search,
-  Send,
-} from "lucide-react";
+import { ArrowRight, Search, Send } from "lucide-react";
 import type { ResourceItem, ThptSubject } from "@/types/library";
 import { ResourceCard } from "./ResourceCard";
+import { StorefrontTabs } from "./StorefrontTabs";
 import { useLibrary } from "@/context/LibraryContext";
 import { cn, normalizeVietnamese } from "@/lib/utils";
 
@@ -31,7 +25,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     [resources]
   );
 
-  const [activeMode, setActiveMode] = useState<"all" | "thpt" | "dai-hoc">(
+  const [activeMode] = useState<"all" | "thpt" | "dai-hoc">(
     "all"
   );
   const [query, setQuery] = useState("");
@@ -165,57 +159,8 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
           {/* Unified Single Menu + Search Command Dock */}
           <div className="mx-auto mt-8 max-w-4xl rounded-2xl bg-white/90 p-2 shadow-[0_20px_50px_-12px_rgba(37,99,235,0.18)] ring-1 ring-blue-500/20 backdrop-blur-xl">
             <div className="flex flex-col gap-2 md:flex-row md:items-center">
-              {/* 3-Tab Unified Menu Switcher */}
-              <div className="grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveMode("all");
-                    setQuery("");
-                  }}
-                  className={cn(
-                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
-                    activeMode === "all"
-                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md shadow-blue-600/25"
-                      : "text-slate-600 hover:text-blue-700"
-                  )}
-                >
-                  <Compass className="h-3.5 w-3.5" />
-                  Khám phá
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveMode("thpt");
-                    setQuery("");
-                  }}
-                  className={cn(
-                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
-                    activeMode === "thpt"
-                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md shadow-blue-600/25"
-                      : "text-slate-600 hover:text-blue-700"
-                  )}
-                >
-                  <BookMarked className="h-3.5 w-3.5" />
-                  THPT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveMode("dai-hoc");
-                    setQuery("");
-                  }}
-                  className={cn(
-                    "inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all",
-                    activeMode === "dai-hoc"
-                      ? "bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/25"
-                      : "text-slate-600 hover:text-blue-700"
-                  )}
-                >
-                  <GraduationCap className="h-3.5 w-3.5" />
-                  Slide Đại học
-                </button>
-              </div>
+              {/* 3-Tab Menu: mỗi tab là một URL thật */}
+              <StorefrontTabs active="all" />
 
               {/* Clean Live Search Input */}
               <div className="relative flex-1">

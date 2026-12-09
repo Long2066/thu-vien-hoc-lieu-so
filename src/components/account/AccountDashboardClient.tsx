@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDownLeft,
+  ArrowLeft,
   ArrowUpRight,
   Camera,
   Check,
@@ -43,6 +44,14 @@ import { cn, formatRevenueVND, formatVND } from "@/lib/utils";
 
 type AccountTab = "wallet" | "profile" | "library" | "orders" | "security";
 
+const TAB_TO_PATH: Record<AccountTab, string> = {
+  wallet: "/tai-khoan/vi",
+  profile: "/tai-khoan/ho-so",
+  library: "/tai-khoan/da-luu",
+  orders: "/tai-khoan/lich-su-tai",
+  security: "/tai-khoan/bao-mat",
+};
+
 const QUICK_AMOUNTS = [50_000, 100_000, 200_000, 500_000, 1_000_000];
 
 const OCCUPATIONS: { value: UserOccupation; label: string }[] = [
@@ -66,10 +75,24 @@ function formatDateTime(iso?: string): string {
   }
 }
 
+function BackToHomeLink() {
+  return (
+    <Link
+      href="/"
+      className="mb-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-xs ring-1 ring-slate-900/10 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 active:scale-[0.98]"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" />
+      Quay lại trang chủ
+    </Link>
+  );
+}
+
 export function AccountDashboardClient({
   allResources,
+  initialTab,
 }: {
   allResources: ResourceItem[];
+  initialTab?: AccountTab;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -92,19 +115,23 @@ export function AccountDashboardClient({
   } = useLibrary();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(
-    urlTab && ["wallet", "profile", "library", "orders", "security"].includes(urlTab)
-      ? urlTab
-      : "wallet"
+    initialTab ??
+      (urlTab &&
+      ["wallet", "profile", "library", "orders", "security"].includes(urlTab)
+        ? urlTab
+        : "wallet")
   );
 
   useEffect(() => {
-    if (
+    if (initialTab) {
+      setActiveTab(initialTab);
+    } else if (
       urlTab &&
       ["wallet", "profile", "library", "orders", "security"].includes(urlTab)
     ) {
       setActiveTab(urlTab);
     }
-  }, [urlTab]);
+  }, [initialTab, urlTab]);
 
   // ========== WALLET STATE ==========
   const [payosConfigured, setPayosConfigured] = useState(false);
@@ -458,7 +485,7 @@ export function AccountDashboardClient({
 
   const switchTab = (next: AccountTab) => {
     setActiveTab(next);
-    router.replace(`/tai-khoan?tab=${next}`, { scroll: false });
+    router.push(TAB_TO_PATH[next], { scroll: false });
   };
 
   if (authLoading) {
@@ -474,7 +501,8 @@ export function AccountDashboardClient({
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-md px-4 py-10 sm:px-6">
+        <BackToHomeLink />
         <div className="rounded-3xl bg-white p-7 shadow-lg ring-1 ring-blue-500/20 space-y-5">
           <div className="text-center">
             <h1 className="font-display text-xl font-extrabold text-slate-900">
@@ -484,7 +512,7 @@ export function AccountDashboardClient({
               Quản lý ví số dư, hồ sơ cá nhân, kho học liệu và lịch sử đơn hàng.
             </p>
           </div>
-          <AuthFormPanel initialTab="login" nextPath="/tai-khoan" />
+          <AuthFormPanel initialTab="login" nextPath={TAB_TO_PATH[activeTab]} />
         </div>
       </div>
     );
@@ -519,7 +547,8 @@ export function AccountDashboardClient({
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <BackToHomeLink />
       {/* Compact Page Title */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>

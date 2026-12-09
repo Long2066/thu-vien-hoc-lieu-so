@@ -68,7 +68,7 @@ export function QuickDownloadModal() {
   const handleGoTopup = () => {
     const suggested = Math.max(10000, Math.ceil(shortfall / 1000) * 1000);
     closeDownloadModal();
-    router.push(`/tai-khoan?tab=wallet&amount=${suggested}`);
+    router.push(`/tai-khoan/vi?amount=${suggested}`);
   };
 
   return (

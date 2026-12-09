@@ -712,7 +712,7 @@ function CheckoutContent() {
                       <strong>{formatVND(totalAmount)}</strong>.
                     </span>
                     <Link
-                      href={`/tai-khoan?tab=wallet&amount=${walletShortfall}`}
+                      href={`/tai-khoan/vi?amount=${walletShortfall}`}
                       className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700"
                     >
                       Nạp ví ngay →

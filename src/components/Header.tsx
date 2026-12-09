@@ -57,7 +57,7 @@ export function Header() {
             <>
               {/* Quick Wallet Balance Pill */}
               <Link
-                href="/tai-khoan?tab=wallet"
+                href="/tai-khoan/vi"
                 title="Ví số dư & Nạp tiền"
                 className="inline-flex min-h-[40px] sm:min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-emerald-50/90 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/15 transition hover:bg-emerald-100/80 active:scale-[0.98]"
               >
@@ -122,7 +122,7 @@ export function Header() {
 
                     <div className="mt-1.5 space-y-0.5">
                       <Link
-                        href="/tai-khoan?tab=wallet"
+                        href="/tai-khoan/vi"
                         onClick={() => setMenuOpen(false)}
                         className="flex min-h-[38px] items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                       >
@@ -136,7 +136,7 @@ export function Header() {
                       </Link>
 
                       <Link
-                        href="/tai-khoan?tab=profile"
+                        href="/tai-khoan/ho-so"
                         onClick={() => setMenuOpen(false)}
                         className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                       >
@@ -145,7 +145,7 @@ export function Header() {
                       </Link>
 
                       <Link
-                        href="/tai-khoan?tab=library"
+                        href="/tai-khoan/da-luu"
                         onClick={() => setMenuOpen(false)}
                         className="flex min-h-[38px] items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                       >
@@ -159,7 +159,7 @@ export function Header() {
                       </Link>
 
                       <Link
-                        href="/tai-khoan?tab=orders"
+                        href="/tai-khoan/lich-su-tai"
                         onClick={() => setMenuOpen(false)}
                         className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                       >
@@ -168,7 +168,7 @@ export function Header() {
                       </Link>
 
                       <Link
-                        href="/tai-khoan?tab=security"
+                        href="/tai-khoan/bao-mat"
                         onClick={() => setMenuOpen(false)}
                         className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                       >

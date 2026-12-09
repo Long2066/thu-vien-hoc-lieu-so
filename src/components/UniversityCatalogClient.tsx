@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownWideNarrow, GraduationCap, Search } from "lucide-react";
 import type { ResourceItem } from "@/types/library";
 import { ResourceCard } from "./ResourceCard";
+import { CatalogTopNav } from "./CatalogTopNav";
 import { cn, normalizeVietnamese } from "@/lib/utils";
 
 interface UniversityCatalogClientProps {
@@ -58,6 +59,7 @@ export function UniversityCatalogClient({
       <div className="relative overflow-hidden border-b border-blue-100/80 bg-blue-aurora">
         <div className="pointer-events-none absolute inset-0 bg-modern-blue-grid" />
         <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <CatalogTopNav active="dai-hoc" />
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-500/20">

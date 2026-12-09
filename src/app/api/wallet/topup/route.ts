@@ -51,8 +51,8 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_APP_URL ||
       req.headers.get("origin") ||
       "http://localhost:3000";
-    const returnUrl = `${origin}/tai-khoan?tab=wallet&topupCode=${orderCode}`;
-    const cancelUrl = `${origin}/tai-khoan?tab=wallet&cancelled=${orderCode}`;
+    const returnUrl = `${origin}/tai-khoan/vi?topupCode=${orderCode}`;
+    const cancelUrl = `${origin}/tai-khoan/vi?cancelled=${orderCode}`;
 
     const payosConfig = getPayOSConfig();
 
