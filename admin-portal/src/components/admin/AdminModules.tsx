@@ -59,10 +59,20 @@ export function AdminOverviewPanel({
   const paidOrders = orders.filter((o) => o.status === "PAID");
   const totalRevenue = paidOrders.reduce((s, o) => s + o.totalAmount, 0);
 
-  const subjectBars = subjects.map((s) => ({
-    name: s.name,
-    count: resources.filter((r) => r.subjectId === s.id).length,
-  }));
+  const thptSubjectMap = new Map<string, number>();
+  resources
+    .filter((r) => r.level === "thpt")
+    .forEach((r) => {
+      const key = (r.subjectName || "THPT").trim();
+      thptSubjectMap.set(key, (thptSubjectMap.get(key) || 0) + 1);
+    });
+  const subjectBars =
+    thptSubjectMap.size > 0
+      ? Array.from(thptSubjectMap.entries()).map(([name, count]) => ({
+          name,
+          count,
+        }))
+      : subjects.slice(0, 6).map((s) => ({ name: s.name, count: 0 }));
   const maxBar = Math.max(1, ...subjectBars.map((b) => b.count), uniCount);
 
   return (

@@ -22,7 +22,7 @@ export function Footer() {
 
         <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500">
           <Link href="/thpt" className="hover:text-blue-600 transition-colors">
-            THPT · KNTT
+            Kho THPT
           </Link>
           <Link href="/dai-hoc" className="hover:text-blue-600 transition-colors">
             Slide Đại học

@@ -30,7 +30,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
 
   const categoryTag =
     resource.level === "thpt"
-      ? `${resource.subjectName || "THPT"} ${resource.grade} · KNTT`
+      ? `${resource.subjectName || "THPT"}${
+          resource.grade ? ` · Lớp ${resource.grade}` : ""
+        }`
       : resource.styleTag && resource.styleTag !== "Miễn phí"
       ? resource.styleTag
       : "Slide Đại học";

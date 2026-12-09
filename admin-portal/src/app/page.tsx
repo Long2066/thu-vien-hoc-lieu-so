@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FolderTree,
   LayoutDashboard,
   Loader2,
   Lock,
@@ -32,7 +31,6 @@ import type {
 import { useLibrary } from "@/context/LibraryContext";
 import { AdminResourcesPanel } from "@/components/admin/AdminResourcesPanel";
 import {
-  AdminCurriculumPanel,
   AdminOrdersPanel,
   AdminOverviewPanel,
   AdminRequestsPanel,
@@ -45,7 +43,6 @@ import { cn } from "@/lib/utils";
 type AdminSection =
   | "overview"
   | "resources"
-  | "curriculum"
   | "orders"
   | "vouchers"
   | "users"
@@ -236,7 +233,6 @@ export default function StandaloneAdminPortalPage() {
   }[] = [
     { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
     { id: "resources", label: "Học liệu", icon: Upload, badge: resources.length },
-    { id: "curriculum", label: "Cây THPT (KNTT)", icon: FolderTree, badge: subjects.length },
     { id: "orders", label: "Đơn hàng PayOS", icon: Receipt, badge: orders.length },
     { id: "vouchers", label: "Mã giảm giá", icon: Tag, badge: vouchers.length },
     { id: "users", label: "Người dùng", icon: Users, badge: users.length },
@@ -364,14 +360,6 @@ export default function StandaloneAdminPortalPage() {
           {section === "resources" && (
             <AdminResourcesPanel
               resources={resources}
-              subjects={subjects}
-              adminHeaders={adminHeaders}
-              onRefresh={loadAdminData}
-            />
-          )}
-
-          {section === "curriculum" && (
-            <AdminCurriculumPanel
               subjects={subjects}
               adminHeaders={adminHeaders}
               onRefresh={loadAdminData}

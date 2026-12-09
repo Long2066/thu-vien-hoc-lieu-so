@@ -26,6 +26,19 @@ import { cn, formatVND } from "@/lib/utils";
 
 const ALL_FORMATS: ResourceFormat[] = ["PPTX", "DOCX", "PDF", "CANVA", "ZIP"];
 
+const PRESET_THPT_SUBJECTS = [
+  "Toán",
+  "Ngữ văn",
+  "Tiếng Anh",
+  "Vật lý",
+  "Hóa học",
+  "Sinh học",
+  "Lịch sử",
+  "Địa lý",
+  "GDKT&PL",
+  "Tin học",
+];
+
 const DEFAULT_FORM = {
   id: "",
   slug: "",
@@ -37,9 +50,7 @@ const DEFAULT_FORM = {
   formats: ["PPTX"] as ResourceFormat[],
   grade: 12 as 10 | 11 | 12,
   semester: "HK1" as "HK1" | "HK2" | "Chuyên đề",
-  subjectId: "sub-toan",
-  chapterId: "",
-  lessonId: "",
+  subjectName: "Toán",
   styleTag: "Khóa luận tốt nghiệp",
   tags: "",
   price: 39000,
@@ -76,20 +87,33 @@ export function AdminResourcesPanel({
   const [search, setSearch] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const selectedSubject = useMemo(
-    () => subjects.find((s) => s.id === form.subjectId),
-    [subjects, form.subjectId]
-  );
+  const thptSubjectSuggestions = useMemo(() => {
+    const set = new Set<string>(PRESET_THPT_SUBJECTS);
+    subjects.forEach((s) => {
+      if (s.name) set.add(s.name.trim());
+    });
+    resources
+      .filter((r) => r.level === "thpt")
+      .forEach((r) => {
+        if (r.subjectName) set.add(r.subjectName.trim());
+      });
+    return Array.from(set);
+  }, [subjects, resources]);
 
-  const availableChapters = useMemo(
-    () => (selectedSubject?.chapters || []).filter((c) => c.grade === form.grade),
-    [selectedSubject, form.grade]
-  );
-
-  const availableLessons = useMemo(
-    () => availableChapters.find((c) => c.id === form.chapterId)?.lessons || [],
-    [availableChapters, form.chapterId]
-  );
+  const uniStyleSuggestions = useMemo(() => {
+    const set = new Set<string>([
+      "Khóa luận tốt nghiệp",
+      "Bài giảng Đại học",
+      "NCKH",
+      "Thuyết trình nhóm",
+    ]);
+    resources
+      .filter((r) => r.level === "dai-hoc")
+      .forEach((r) => {
+        if (r.styleTag) set.add(r.styleTag.trim());
+      });
+    return Array.from(set);
+  }, [resources]);
 
   const visibleResources = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -257,6 +281,13 @@ export function AdminResourcesPanel({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.level === "thpt" && !form.subjectName.trim()) {
+      pushToast({
+        title: "Vui lòng nhập hoặc chọn môn học THPT",
+        variant: "error",
+      });
+      return;
+    }
     setSaving(true);
     try {
       const desc = form.description.trim();
@@ -267,6 +298,8 @@ export function AdminResourcesPanel({
           ...form,
           id: form.id || undefined,
           slug: form.slug || undefined,
+          subjectName:
+            form.level === "thpt" ? form.subjectName.trim() : undefined,
           description: desc,
           shortDescription: desc.slice(0, 220),
           previewImages: form.previewImages,
@@ -316,9 +349,10 @@ export function AdminResourcesPanel({
       formats: item.formats,
       grade: item.grade || 12,
       semester: item.semester || "HK1",
-      subjectId: item.subjectId || subjects[0]?.id || "sub-toan",
-      chapterId: item.chapterId || "",
-      lessonId: item.lessonId || "",
+      subjectName:
+        item.subjectName ||
+        subjects.find((s) => s.id === item.subjectId)?.name ||
+        "Toán",
       styleTag: item.styleTag || "Khóa luận tốt nghiệp",
       tags: item.tags.join(", "),
       price: item.price,
@@ -428,84 +462,61 @@ export function AdminResourcesPanel({
         </div>
 
         {form.level === "thpt" ? (
-          <div className="rounded-2xl bg-blue-50/50 p-3.5 ring-1 ring-blue-100 space-y-2.5">
+          <div className="rounded-2xl bg-blue-50/50 p-3.5 ring-1 ring-blue-100 space-y-3">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">
-              THPT · Bộ sách Kết nối tri thức
+              Phân loại THPT (Khối lớp &amp; Môn hiển thị trực tiếp)
             </span>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={form.grade}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    grade: Number(e.target.value) as 10 | 11 | 12,
-                    chapterId: "",
-                    lessonId: "",
-                  })
-                }
-                className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs font-semibold ring-1 ring-slate-200"
-              >
-                <option value={10}>Lớp 10</option>
-                <option value={11}>Lớp 11</option>
-                <option value={12}>Lớp 12</option>
-              </select>
-              <select
-                value={form.subjectId}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    subjectId: e.target.value,
-                    chapterId: "",
-                    lessonId: "",
-                  })
-                }
-                className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs font-semibold ring-1 ring-slate-200"
-              >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {availableChapters.length > 0 && (
-              <div className="grid grid-cols-1 gap-2">
-                <select
-                  value={form.chapterId}
-                  onChange={(e) =>
-                    setForm({ ...form, chapterId: e.target.value, lessonId: "" })
-                  }
-                  className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs ring-1 ring-slate-200"
+            <div className="grid grid-cols-3 gap-1.5">
+              {([10, 11, 12] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setForm({ ...form, grade: g })}
+                  className={cn(
+                    "min-h-[38px] rounded-xl text-xs font-bold transition",
+                    form.grade === g
+                      ? "bg-blue-600 text-white shadow-xs"
+                      : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-blue-700"
+                  )}
                 >
-                  <option value="">-- Chọn chương --</option>
-                  {availableChapters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                {availableLessons.length > 0 && (
-                  <select
-                    value={form.lessonId}
-                    onChange={(e) =>
-                      setForm({ ...form, lessonId: e.target.value })
-                    }
-                    className="min-h-[38px] rounded-xl bg-white px-2.5 text-xs ring-1 ring-slate-200"
+                  Lớp {g}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={form.subjectName}
+              onChange={(e) =>
+                setForm({ ...form, subjectName: e.target.value })
+              }
+              placeholder="Nhập môn hoặc nhóm môn (VD: Toán, Ngữ văn, Ôn thi THPT...)"
+              className="min-h-[38px] w-full rounded-xl bg-white px-3 text-xs font-medium ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {thptSubjectSuggestions.map((subName) => {
+                const active =
+                  form.subjectName.trim().toLowerCase() ===
+                  subName.toLowerCase();
+                return (
+                  <button
+                    key={subName}
+                    type="button"
+                    onClick={() => setForm({ ...form, subjectName: subName })}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
+                      active
+                        ? "bg-blue-600 text-white"
+                        : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-blue-50 hover:text-blue-700"
+                    )}
                   >
-                    <option value="">-- Chọn bài học --</option>
-                    {availableLessons.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.code ? `${l.code}: ` : ""}
-                        {l.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            )}
+                    {subName}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : (
-          <div className="rounded-2xl bg-sky-50/60 p-3.5 ring-1 ring-sky-200/70 space-y-2">
+          <div className="rounded-2xl bg-sky-50/60 p-3.5 ring-1 ring-sky-200/70 space-y-2.5">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">
               Nhóm Slide Đại học (hiển thị trực tiếp)
             </span>
@@ -514,8 +525,29 @@ export function AdminResourcesPanel({
               value={form.styleTag}
               onChange={(e) => setForm({ ...form, styleTag: e.target.value })}
               placeholder="Khóa luận tốt nghiệp, NCKH, Thuyết trình nhóm..."
-              className="min-h-[38px] w-full rounded-xl bg-white px-3 text-xs ring-1 ring-slate-200"
+              className="min-h-[38px] w-full rounded-xl bg-white px-3 text-xs font-medium ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
+            <div className="flex flex-wrap gap-1.5">
+              {uniStyleSuggestions.map((tag) => {
+                const active =
+                  form.styleTag.trim().toLowerCase() === tag.toLowerCase();
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setForm({ ...form, styleTag: tag })}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
+                      active
+                        ? "bg-blue-600 text-white"
+                        : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-blue-50 hover:text-blue-700"
+                    )}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -846,7 +878,7 @@ export function AdminResourcesPanel({
                     )}
                   >
                     {item.level === "thpt"
-                      ? `KNTT · L${item.grade} · ${item.subjectName || ""}`
+                      ? `THPT · Lớp ${item.grade || 12} · ${item.subjectName || "Môn chung"}`
                       : `Đại học · ${item.styleTag || "Slide"}`}
                   </span>
                   {item.featured && (

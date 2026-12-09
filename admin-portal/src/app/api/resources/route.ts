@@ -43,21 +43,22 @@ export async function POST(req: Request) {
       existing?.slug ||
       `${slugifyVietnamese(title)}-${String(Date.now()).slice(-4)}`;
 
-    let subjectName = body.subjectName;
-    let chapterName = body.chapterName;
-    let lessonName = body.lessonName;
+    let subjectName: string | undefined;
+    let resolvedSubjectId: string | undefined;
 
-    if (level === "thpt" && body.subjectId) {
-      const sub = db.subjects.find((s) => s.id === body.subjectId);
-      if (sub) {
-        subjectName = sub.name;
-        const ch = sub.chapters.find((c) => c.id === body.chapterId);
-        if (ch) {
-          chapterName = ch.name;
-          const les = ch.lessons.find((l) => l.id === body.lessonId);
-          if (les) lessonName = les.name;
-        }
-      }
+    if (level === "thpt") {
+      const rawSubjectName =
+        String(body.subjectName || "").trim() ||
+        db.subjects.find((s) => s.id === body.subjectId)?.name ||
+        "THPT";
+      const subjectSlug = slugifyVietnamese(rawSubjectName) || "thpt";
+      const matchedSub = db.subjects.find(
+        (s) =>
+          s.slug === subjectSlug ||
+          s.name.trim().toLowerCase() === rawSubjectName.toLowerCase()
+      );
+      subjectName = rawSubjectName;
+      resolvedSubjectId = matchedSub ? matchedSub.id : `sub-${subjectSlug}`;
     }
 
     const fullDescription =
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
         theme,
         tag:
           level === "thpt"
-            ? `${(subjectName || "THPT").toUpperCase()} ${body.grade || 12} · KẾT NỐI TRI THỨC`
+            ? `${(subjectName || "THPT").toUpperCase()} · LỚP ${body.grade || 12}`
             : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · TRANG ${idx + 1}/${uniqueImages.length}`,
         title: idx === 0 ? title : `${title} — Trang ${idx + 1}`,
         subtitle:
@@ -118,7 +119,7 @@ export async function POST(req: Request) {
           theme,
           tag:
             level === "thpt"
-              ? `${(subjectName || "THPT").toUpperCase()} ${body.grade || 12} · KẾT NỐI TRI THỨC`
+              ? `${(subjectName || "THPT").toUpperCase()} · LỚP ${body.grade || 12}`
               : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · 16:9 HD`,
           title,
           subtitle:
@@ -147,12 +148,12 @@ export async function POST(req: Request) {
           ? (Number(body.grade || 12) as 10 | 11 | 12)
           : undefined,
       semester: level === "thpt" ? body.semester || "HK1" : undefined,
-      subjectId: level === "thpt" ? body.subjectId : undefined,
+      subjectId: level === "thpt" ? resolvedSubjectId : undefined,
       subjectName: level === "thpt" ? subjectName : undefined,
-      chapterId: level === "thpt" ? body.chapterId : undefined,
-      chapterName: level === "thpt" ? chapterName : undefined,
-      lessonId: level === "thpt" ? body.lessonId : undefined,
-      lessonName: level === "thpt" ? lessonName : undefined,
+      chapterId: undefined,
+      chapterName: undefined,
+      lessonId: undefined,
+      lessonName: undefined,
       styleTag: level === "dai-hoc" ? body.styleTag || "Học thuật" : undefined,
       tags: Array.isArray(body.tags)
         ? body.tags

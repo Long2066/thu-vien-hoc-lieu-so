@@ -36,13 +36,14 @@ export function ResourceDetailClient({
           href={resource.level === "thpt" ? "/thpt" : "/dai-hoc"}
           className="hover:text-blue-600"
         >
-          {resource.level === "thpt" ? "THPT · KNTT" : "Slide Đại học"}
+          {resource.level === "thpt" ? "THPT" : "Slide Đại học"}
         </Link>
         {resource.subjectName && (
           <>
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
             <span className="font-semibold text-blue-700">
-              {resource.subjectName} {resource.grade}
+              {resource.subjectName}
+              {resource.grade ? ` · Lớp ${resource.grade}` : ""}
             </span>
           </>
         )}
@@ -123,7 +124,9 @@ export function ResourceDetailClient({
             <div>
               <span className="inline-flex rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-500/15">
                 {resource.level === "thpt"
-                  ? `${resource.subjectName} ${resource.grade} · KNTT`
+                  ? `${resource.subjectName || "THPT"}${
+                      resource.grade ? ` · Lớp ${resource.grade}` : ""
+                    }`
                   : resource.styleTag || "Slide Đại học"}
               </span>
               <h1 className="mt-3 font-display text-xl sm:text-2xl font-bold leading-snug text-slate-900">

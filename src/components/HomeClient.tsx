@@ -36,7 +36,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
   );
   const [query, setQuery] = useState("");
   const [selectedGrade, setSelectedGrade] = useState<number | "all">("all");
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>("all");
+  const [selectedSubject, setSelectedSubject] = useState<string>("all");
   const [selectedStyle, setSelectedStyle] = useState<string>("all");
 
   const [reqTitle, setReqTitle] = useState("");
@@ -47,6 +47,23 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     () => resources.filter((r) => r.price === 0),
     [resources]
   );
+
+  const thptSubjectNames = useMemo(() => {
+    const pool =
+      selectedGrade === "all"
+        ? thptResources
+        : thptResources.filter((r) => r.grade === selectedGrade);
+    const set = new Set<string>();
+    pool.forEach((r) => {
+      if (r.subjectName) set.add(r.subjectName.trim());
+    });
+    if (set.size === 0 && thptResources.length === 0) {
+      subjects.forEach((s) => {
+        if (s.name) set.add(s.name.trim());
+      });
+    }
+    return Array.from(set);
+  }, [thptResources, selectedGrade, subjects]);
 
   const uniStyles = useMemo(() => {
     const set = new Set<string>();
@@ -67,14 +84,19 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     return pool.filter((r) => {
       if (activeMode === "thpt") {
         if (selectedGrade !== "all" && r.grade !== selectedGrade) return false;
-        if (selectedSubjectId !== "all" && r.subjectId !== selectedSubjectId)
+        if (
+          selectedSubject !== "all" &&
+          normalizeVietnamese(r.subjectName || "") !==
+            normalizeVietnamese(selectedSubject)
+        ) {
           return false;
+        }
       } else if (activeMode === "dai-hoc") {
         if (selectedStyle !== "all" && r.styleTag !== selectedStyle) return false;
       }
       if (!q) return true;
       const hay = normalizeVietnamese(
-        `${r.title} ${r.subjectName || ""} ${r.lessonName || ""} ${r.styleTag || ""} ${r.tags.join(" ")}`
+        `${r.title} ${r.subjectName || ""} ${r.styleTag || ""} ${r.tags.join(" ")}`
       );
       return hay.includes(q);
     });
@@ -85,7 +107,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
     uniResources,
     query,
     selectedGrade,
-    selectedSubjectId,
+    selectedSubject,
     selectedStyle,
   ]);
 
@@ -175,7 +197,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
                   )}
                 >
                   <BookMarked className="h-3.5 w-3.5" />
-                  THPT · KNTT
+                  THPT
                 </button>
                 <button
                   type="button"
@@ -204,7 +226,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={
                     activeMode === "thpt"
-                      ? "Tìm bài học KNTT: Toán 12, Vật lý 11, Tràng giang..."
+                      ? "Tìm slide THPT theo lớp hoặc môn: Toán 12, Ngữ văn 11..."
                       : activeMode === "dai-hoc"
                         ? "Tìm nhanh Slide: Khóa luận, NCKH, Bento, Pitch Deck..."
                         : "Tìm nhanh Slide, Giáo án THPT & Đại học..."
@@ -220,92 +242,118 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
       {/* MODERN GALLERY SECTION */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Clean Dedicated Filter Bar */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          {activeMode === "all" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                Tất cả học liệu
-              </h2>
-              <span className="rounded-lg bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-blue-700 tabular-nums">
-                {displayedResources.length}
-              </span>
-            </div>
-          ) : activeMode === "thpt" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {([
-                { value: "all", label: "Tất cả lớp" },
-                { value: 10, label: "Lớp 10" },
-                { value: 11, label: "Lớp 11" },
-                { value: 12, label: "Lớp 12" },
-              ] as const).map((g) => (
+        <div className="mb-8 space-y-3">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {activeMode === "all" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-lg font-bold text-slate-900">
+                  Tất cả học liệu
+                </h2>
+                <span className="rounded-lg bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-blue-700 tabular-nums">
+                  {displayedResources.length}
+                </span>
+              </div>
+            ) : activeMode === "thpt" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {([
+                  { value: "all", label: "Tất cả lớp" },
+                  { value: 10, label: "Lớp 10" },
+                  { value: 11, label: "Lớp 11" },
+                  { value: 12, label: "Lớp 12" },
+                ] as const).map((g) => (
+                  <button
+                    key={String(g.value)}
+                    type="button"
+                    onClick={() => {
+                      setSelectedGrade(g.value);
+                      setSelectedSubject("all");
+                    }}
+                    className={cn(
+                      "min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-semibold transition-all",
+                      selectedGrade === g.value
+                        ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
+                        : "bg-white text-slate-600 ring-1 ring-blue-900/[0.08] hover:bg-blue-50 hover:text-blue-700"
+                    )}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  key={String(g.value)}
                   type="button"
-                  onClick={() => setSelectedGrade(g.value)}
+                  onClick={() => setSelectedStyle("all")}
                   className={cn(
                     "min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-semibold transition-all",
-                    selectedGrade === g.value
+                    selectedStyle === "all"
                       ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
                       : "bg-white text-slate-600 ring-1 ring-blue-900/[0.08] hover:bg-blue-50 hover:text-blue-700"
                   )}
                 >
-                  {g.label}
+                  Tất cả Slide
                 </button>
-              ))}
-              <select
-                value={selectedSubjectId}
-                onChange={(e) => setSelectedSubjectId(e.target.value)}
-                aria-label="Chọn môn học KNTT"
-                className="min-h-[38px] shrink-0 rounded-xl bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-blue-900/[0.08] focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value="all">Tất cả môn KNTT</option>
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
+                {uniStyles.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSelectedStyle(st)}
+                    className={cn(
+                      "min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-semibold transition-all",
+                      selectedStyle === st
+                        ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
+                        : "bg-white text-slate-600 ring-1 ring-blue-900/[0.08] hover:bg-blue-50 hover:text-blue-700"
+                    )}
+                  >
+                    {st}
+                  </button>
                 ))}
-              </select>
-            </div>
-          ) : (
+              </div>
+            )}
+
+            {activeMode !== "all" && (
+              <Link
+                href={activeMode === "thpt" ? "/thpt" : "/dai-hoc"}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-xl bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 ring-1 ring-blue-500/15 transition hover:bg-blue-600 hover:text-white"
+              >
+                {activeMode === "thpt"
+                  ? "Mở toàn kho THPT"
+                  : "Mở toàn kho Đại học"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+
+          {activeMode === "thpt" && thptSubjectNames.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSelectedStyle("all")}
+                onClick={() => setSelectedSubject("all")}
                 className={cn(
-                  "min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-semibold transition-all",
-                  selectedStyle === "all"
-                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
+                  "min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all",
+                  selectedSubject === "all"
+                    ? "bg-slate-900 text-white shadow-xs"
                     : "bg-white text-slate-600 ring-1 ring-blue-900/[0.08] hover:bg-blue-50 hover:text-blue-700"
                 )}
               >
-                Tất cả Slide
+                Tất cả môn
               </button>
-              {uniStyles.map((st) => (
+              {thptSubjectNames.map((subName) => (
                 <button
-                  key={st}
+                  key={subName}
                   type="button"
-                  onClick={() => setSelectedStyle(st)}
+                  onClick={() => setSelectedSubject(subName)}
                   className={cn(
-                    "min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-semibold transition-all",
-                    selectedStyle === st
+                    "min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all",
+                    selectedSubject === subName
                       ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
                       : "bg-white text-slate-600 ring-1 ring-blue-900/[0.08] hover:bg-blue-50 hover:text-blue-700"
                   )}
                 >
-                  {st}
+                  {subName}
                 </button>
               ))}
             </div>
-          )}
-
-          {activeMode !== "all" && (
-            <Link
-              href={activeMode === "thpt" ? "/thpt" : "/dai-hoc"}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-xl bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 ring-1 ring-blue-500/15 transition hover:bg-blue-600 hover:text-white"
-            >
-              {activeMode === "thpt" ? "Cây bài học KNTT" : "Mở toàn kho Đại học"}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           )}
         </div>
 
@@ -326,7 +374,7 @@ export function HomeClient({ subjects, resources }: HomeClientProps) {
               onClick={() => {
                 setQuery("");
                 setSelectedGrade("all");
-                setSelectedSubjectId("all");
+                setSelectedSubject("all");
                 setSelectedStyle("all");
               }}
               className="mt-3 min-h-[40px] rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-600/25 hover:bg-blue-700"
