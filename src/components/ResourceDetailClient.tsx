@@ -72,29 +72,49 @@ export function ResourceDetailClient({
             </div>
           )}
 
-          <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-sm ring-1 ring-blue-900/[0.07] grid grid-cols-1 gap-6 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Tổng quan
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                {resource.description}
-              </p>
-            </div>
-            <div className="md:col-span-7 space-y-2.5">
-              {resource.highlights.map((h, i) => (
-                <div
-                  key={i}
-                  className="flex items-start gap-3 rounded-2xl bg-blue-50/45 p-3.5 text-xs sm:text-sm text-slate-700 ring-1 ring-blue-900/[0.05]"
-                >
-                  <span className="rounded-md bg-blue-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                    0{i + 1}
-                  </span>
-                  <span>{h}</span>
+          {(() => {
+            const isRichDescription =
+              resource.description.length > 220 ||
+              resource.description.includes("\n");
+            return (
+              <div
+                className={cn(
+                  "rounded-3xl bg-white p-6 sm:p-8 shadow-sm ring-1 ring-blue-900/[0.07]",
+                  isRichDescription
+                    ? "space-y-6"
+                    : "grid grid-cols-1 gap-6 md:grid-cols-12"
+                )}
+              >
+                <div className={isRichDescription ? undefined : "md:col-span-5"}>
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    Tổng quan
+                  </h2>
+                  <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                    {resource.description}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div
+                  className={
+                    isRichDescription
+                      ? "grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2"
+                      : "md:col-span-7 space-y-2.5"
+                  }
+                >
+                  {resource.highlights.map((h, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-3 rounded-2xl bg-blue-50/45 p-3.5 text-xs sm:text-sm text-slate-700 ring-1 ring-blue-900/[0.05]"
+                    >
+                      <span className="rounded-md bg-blue-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                        0{i + 1}
+                      </span>
+                      <span>{h}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Right: Modern Blue Glass Purchase Panel */}

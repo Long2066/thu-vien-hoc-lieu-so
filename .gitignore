@@ -17,3 +17,6 @@ data/library-db.json
 Triết học/*.pptx
 Triết học/*.ppt
 Triết học/*.zip
+public/uploads/previews/*
+!public/uploads/previews/triet-hoc-chuong-2/
+!public/uploads/previews/triet-hoc-chuong-2/**

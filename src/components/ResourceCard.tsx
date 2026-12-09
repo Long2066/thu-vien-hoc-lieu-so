@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Download, Eye, Heart } from "lucide-react";
+import { Download, Eye, Heart, Images } from "lucide-react";
 import type { ResourceItem } from "@/types/library";
 import { SlideVisual } from "./SlideVisual";
 import { useLibrary } from "@/context/LibraryContext";
@@ -17,6 +17,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
     useLibrary();
 
   const saved = isSaved(resource.id);
+  const imageSlideCount = (resource.previewSlides || []).filter((s) =>
+    Boolean(s.imageUrl)
+  ).length;
   const coverFrame = resource.previewSlides[0] || {
     id: "fallback",
     imageUrl: resource.coverImage,
@@ -46,6 +49,14 @@ export function ResourceCard({ resource }: ResourceCardProps) {
           </div>
         </Link>
 
+        {/* Top-Left Multi-Image Counter */}
+        {imageSlideCount > 1 && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-900/65 px-2 py-1 font-mono text-[10px] font-semibold text-white backdrop-blur-md tabular-nums">
+            <Images className="h-3 w-3" />
+            {imageSlideCount} ảnh
+          </span>
+        )}
+
         {/* Top-Right Subtle Favorite Heart */}
         <button
           type="button"
@@ -69,7 +80,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
             className="pointer-events-auto inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-md ring-1 ring-blue-900/10 backdrop-blur-md transition hover:bg-white"
           >
             <Eye className="h-3.5 w-3.5" />
-            Xem trước
+            {imageSlideCount > 1
+              ? `Xem trước · ${resource.previewSlides.length}`
+              : "Xem trước"}
           </button>
         </div>
       </div>

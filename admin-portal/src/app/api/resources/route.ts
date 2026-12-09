@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readDatabase, upsertResource } from "@/lib/store";
 import { verifyAdminRequest } from "@/lib/auth";
 import { slugifyVietnamese } from "@/lib/utils";
-import type { ResourceItem } from "@/types/library";
+import type { ResourceItem, SlidePreviewFrame } from "@/types/library";
 
 export async function GET() {
   const db = await readDatabase();
@@ -35,11 +35,14 @@ export async function POST(req: Request) {
     }
 
     const level = body.level === "dai-hoc" ? "dai-hoc" : "thpt";
+    const db = await readDatabase();
+    const existing = db.resources.find((r) => r.id === id);
+
     const slug =
       String(body.slug || "").trim() ||
+      existing?.slug ||
       `${slugifyVietnamese(title)}-${String(Date.now()).slice(-4)}`;
 
-    const db = await readDatabase();
     let subjectName = body.subjectName;
     let chapterName = body.chapterName;
     let lessonName = body.lessonName;
@@ -57,38 +60,81 @@ export async function POST(req: Request) {
       }
     }
 
-    const previewSlides =
-      Array.isArray(body.previewSlides) && body.previewSlides.length > 0
-        ? body.previewSlides
-        : [
-            {
-              id: `pv-${Date.now()}-1`,
-              imageUrl: body.coverImage || undefined,
-              layout: "cover",
-              theme: body.coverTheme || (level === "thpt" ? "blue" : "indigo"),
-              tag:
-                level === "thpt"
-                  ? `${(subjectName || "THPT").toUpperCase()} ${body.grade || 12} · KẾT NỐI TRI THỨC`
-                  : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · 16:9 HD`,
-              title,
-              subtitle:
-                String(body.shortDescription || "").trim() ||
-                "Thiết kế hiện đại · Chuẩn font tiếng Việt · Chỉnh sửa 100%",
-              highlight: body.slideCount ? `${body.slideCount} Slides` : "Chuẩn HD",
-            },
-          ];
+    const fullDescription =
+      String(body.description ?? "").trim() ||
+      String(body.shortDescription ?? "").trim();
+    const shortDesc =
+      String(body.shortDescription ?? "").trim() ||
+      fullDescription.slice(0, 220) ||
+      "Học liệu số thiết kế hiện đại, chỉnh sửa dễ dàng 100%.";
+
+    const rawImages: string[] = Array.isArray(body.previewImages)
+      ? body.previewImages
+          .map((u: unknown) => String(u || "").trim())
+          .filter(Boolean)
+      : body.coverImage
+        ? [String(body.coverImage).trim()].filter(Boolean)
+        : [];
+    const uniqueImages = Array.from(new Set(rawImages));
+    const coverImage = uniqueImages[0] || undefined;
+
+    const theme = body.coverTheme || (level === "thpt" ? "blue" : "indigo");
+
+    let previewSlides: SlidePreviewFrame[];
+    if (uniqueImages.length > 0) {
+      previewSlides = uniqueImages.map((imgUrl, idx) => ({
+        id: `pv-${Date.now()}-${idx + 1}`,
+        imageUrl: imgUrl,
+        layout: idx === 0 ? "cover" : "bullets",
+        theme,
+        tag:
+          level === "thpt"
+            ? `${(subjectName || "THPT").toUpperCase()} ${body.grade || 12} · KẾT NỐI TRI THỨC`
+            : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · TRANG ${idx + 1}/${uniqueImages.length}`,
+        title: idx === 0 ? title : `${title} — Trang ${idx + 1}`,
+        subtitle:
+          idx === 0
+            ? fullDescription.slice(0, 140) ||
+              "Thiết kế hiện đại · Chuẩn font tiếng Việt · Chỉnh sửa 100%"
+            : undefined,
+        highlight:
+          idx === 0
+            ? body.slideCount
+              ? `${body.slideCount} Slides`
+              : "Chuẩn HD"
+            : undefined,
+      }));
+    } else if (
+      Array.isArray(body.previewSlides) &&
+      body.previewSlides.length > 0
+    ) {
+      previewSlides = body.previewSlides;
+    } else {
+      previewSlides = [
+        {
+          id: `pv-${Date.now()}-1`,
+          imageUrl: undefined,
+          layout: "cover",
+          theme,
+          tag:
+            level === "thpt"
+              ? `${(subjectName || "THPT").toUpperCase()} ${body.grade || 12} · KẾT NỐI TRI THỨC`
+              : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · 16:9 HD`,
+          title,
+          subtitle:
+            shortDesc ||
+            "Thiết kế hiện đại · Chuẩn font tiếng Việt · Chỉnh sửa 100%",
+          highlight: body.slideCount ? `${body.slideCount} Slides` : "Chuẩn HD",
+        },
+      ];
+    }
 
     const item: ResourceItem = {
       id,
       slug,
       title,
-      shortDescription:
-        String(body.shortDescription || "").trim() ||
-        "Học liệu số thiết kế hiện đại, chỉnh sửa dễ dàng 100%.",
-      description:
-        String(body.description || "").trim() ||
-        String(body.shortDescription || "").trim() ||
-        title,
+      shortDescription: shortDesc,
+      description: fullDescription || title,
       level,
       kind: body.kind || "slide",
       formats:
@@ -96,7 +142,10 @@ export async function POST(req: Request) {
           ? body.formats
           : ["PPTX"],
       textbook: level === "thpt" ? "Kết nối tri thức" : undefined,
-      grade: level === "thpt" ? Number(body.grade || 12) as 10 | 11 | 12 : undefined,
+      grade:
+        level === "thpt"
+          ? (Number(body.grade || 12) as 10 | 11 | 12)
+          : undefined,
       semester: level === "thpt" ? body.semester || "HK1" : undefined,
       subjectId: level === "thpt" ? body.subjectId : undefined,
       subjectName: level === "thpt" ? subjectName : undefined,
@@ -112,38 +161,51 @@ export async function POST(req: Request) {
             .map((t: string) => t.trim())
             .filter(Boolean),
       price: Math.max(0, Number(body.price || 0)),
-      originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
+      originalPrice: body.originalPrice
+        ? Number(body.originalPrice)
+        : undefined,
       slideCount: body.slideCount ? Number(body.slideCount) : undefined,
       pageCount: body.pageCount ? Number(body.pageCount) : undefined,
       aspectRatio: body.aspectRatio || "16:9",
-      fileSize: body.fileSize || "15.0 MB",
+      fileSize: body.fileSize || existing?.fileSize || "15.0 MB",
       software:
         Array.isArray(body.software) && body.software.length > 0
           ? body.software
-          : ["PowerPoint 2019+", "Canva"],
+          : existing?.software || ["PowerPoint 2019+", "Canva"],
       editable: body.editable !== false,
       fontIncluded: body.fontIncluded !== false,
-      downloads: Number(body.downloads || 0),
-      rating: Number(body.rating || 5.0),
-      reviewCount: Number(body.reviewCount || 1),
+      downloads:
+        body.downloads !== undefined
+          ? Number(body.downloads)
+          : (existing?.downloads ?? 0),
+      rating:
+        body.rating !== undefined
+          ? Number(body.rating)
+          : (existing?.rating ?? 5.0),
+      reviewCount:
+        body.reviewCount !== undefined
+          ? Number(body.reviewCount)
+          : (existing?.reviewCount ?? 1),
       featured: Boolean(body.featured),
       isNew: body.isNew !== false,
       isCombo: body.kind === "combo" || Boolean(body.isCombo),
       comboIncludes: Array.isArray(body.comboIncludes)
         ? body.comboIncludes
-        : undefined,
-      coverImage: body.coverImage || undefined,
-      coverTheme: body.coverTheme || (level === "thpt" ? "blue" : "indigo"),
+        : existing?.comboIncludes,
+      coverImage,
+      coverTheme: theme,
       previewSlides,
       highlights:
         Array.isArray(body.highlights) && body.highlights.length > 0
           ? body.highlights
-          : [
-              "Thiết kế sắc nét, căn lưới chuẩn xác, chỉnh sửa 100% nội dung",
-              "Kèm bộ font Việt hóa chuẩn không lỗi chữ khi trình chiếu",
-            ],
+          : existing?.highlights?.length
+            ? existing.highlights
+            : [
+                "Thiết kế sắc nét, căn lưới chuẩn xác, chỉnh sửa 100% nội dung",
+                "Kèm bộ font Việt hóa chuẩn không lỗi chữ khi trình chiếu",
+              ],
       filePath: body.filePath || undefined,
-      createdAt: body.createdAt || now,
+      createdAt: body.createdAt || existing?.createdAt || now,
       updatedAt: now,
     };
 

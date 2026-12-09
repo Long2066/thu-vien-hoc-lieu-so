@@ -5,11 +5,13 @@ import {
   BookMarked,
   Edit3,
   GraduationCap,
+  Images,
   Plus,
   Search,
   Star,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import type {
   CoverTheme,
@@ -26,6 +28,7 @@ const ALL_FORMATS: ResourceFormat[] = ["PPTX", "DOCX", "PDF", "CANVA", "ZIP"];
 
 const DEFAULT_FORM = {
   id: "",
+  slug: "",
   title: "",
   shortDescription: "",
   description: "",
@@ -45,6 +48,7 @@ const DEFAULT_FORM = {
   fileSize: "18.0 MB",
   coverTheme: "blue" as CoverTheme,
   coverImage: "",
+  previewImages: [] as string[],
   filePath: "",
   featured: false,
 };
@@ -66,6 +70,7 @@ export function AdminResourcesPanel({
   const [form, setForm] = useState(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [uploadingSource, setUploadingSource] = useState(false);
   const [filterLevel, setFilterLevel] = useState<"all" | LevelKey | "free">("all");
   const [search, setSearch] = useState("");
@@ -116,13 +121,112 @@ export function AdminResourcesPanel({
     });
   };
 
-  const handleUploadFile = async (file: File, kind: "preview" | "source") => {
-    if (kind === "preview") setUploadingCover(true);
-    else setUploadingSource(true);
+  const handleUploadPreviewFiles = async (fileList: FileList | File[]) => {
+    const list = Array.from(fileList).filter(
+      (f) =>
+        f.type.startsWith("image/") ||
+        /\.(png|jpe?g|webp|gif|avif)$/i.test(f.name)
+    );
+    if (list.length === 0) return;
+
+    setUploadingCover(true);
+    const uploadedUrls: string[] = [];
+    let failCount = 0;
+
+    try {
+      for (let i = 0; i < list.length; i++) {
+        setUploadProgress(`${i + 1}/${list.length}`);
+        try {
+          const fd = new FormData();
+          fd.append("file", list[i]);
+          fd.append("kind", "preview");
+          const res = await fetch("/api/upload", {
+            method: "POST",
+            headers: adminHeaders,
+            body: fd,
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Upload thất bại");
+          const returned: string[] = Array.isArray(data.urls)
+            ? data.urls
+            : data.url
+              ? [data.url]
+              : [];
+          uploadedUrls.push(...returned);
+        } catch {
+          failCount += 1;
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        setForm((prev) => {
+          const nextImages = Array.from(
+            new Set([...prev.previewImages, ...uploadedUrls])
+          );
+          return {
+            ...prev,
+            previewImages: nextImages,
+            coverImage: nextImages[0] || "",
+          };
+        });
+        pushToast({
+          title: `Đã tải lên ${uploadedUrls.length} ảnh xem trước`,
+          description:
+            failCount > 0 ? `${failCount} ảnh không thể tải lên.` : undefined,
+          variant: "success",
+        });
+      } else {
+        pushToast({
+          title: "Lỗi tải ảnh",
+          description: "Không có ảnh nào tải lên thành công.",
+          variant: "error",
+        });
+      }
+    } finally {
+      setUploadingCover(false);
+      setUploadProgress("");
+    }
+  };
+
+  const removePreviewImage = (url: string) => {
+    setForm((prev) => {
+      const nextImages = prev.previewImages.filter((u) => u !== url);
+      return {
+        ...prev,
+        previewImages: nextImages,
+        coverImage: nextImages[0] || "",
+      };
+    });
+  };
+
+  const makeCoverImage = (url: string) => {
+    setForm((prev) => {
+      const nextImages = [
+        url,
+        ...prev.previewImages.filter((u) => u !== url),
+      ];
+      return {
+        ...prev,
+        previewImages: nextImages,
+        coverImage: url,
+      };
+    });
+  };
+
+  const clearAllPreviewImages = () => {
+    setForm((prev) => ({
+      ...prev,
+      previewImages: [],
+      coverImage: "",
+    }));
+  };
+
+  const handleUploadSourceFile = async (file: File) => {
+    setUploadingSource(true);
     try {
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("kind", kind);
+      fd.append("kind", "source");
       const res = await fetch("/api/upload", {
         method: "POST",
         headers: adminHeaders,
@@ -130,21 +234,16 @@ export function AdminResourcesPanel({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload thất bại");
-      if (kind === "preview") {
-        setForm((prev) => ({ ...prev, coverImage: data.url }));
-        pushToast({ title: "Đã tải lên ảnh bìa", variant: "success" });
-      } else {
-        setForm((prev) => ({
-          ...prev,
-          filePath: data.filePath,
-          fileSize: data.fileSize || prev.fileSize,
-        }));
-        pushToast({
-          title: "Đã tải lên tệp gốc bảo mật",
-          description: data.filePath,
-          variant: "success",
-        });
-      }
+      setForm((prev) => ({
+        ...prev,
+        filePath: data.filePath,
+        fileSize: data.fileSize || prev.fileSize,
+      }));
+      pushToast({
+        title: "Đã tải lên tệp gốc bảo mật",
+        description: data.filePath,
+        variant: "success",
+      });
     } catch (err) {
       pushToast({
         title: "Lỗi tải tệp",
@@ -152,8 +251,7 @@ export function AdminResourcesPanel({
         variant: "error",
       });
     } finally {
-      if (kind === "preview") setUploadingCover(false);
-      else setUploadingSource(false);
+      setUploadingSource(false);
     }
   };
 
@@ -161,12 +259,18 @@ export function AdminResourcesPanel({
     e.preventDefault();
     setSaving(true);
     try {
+      const desc = form.description.trim();
       const res = await fetch("/api/resources", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...adminHeaders },
         body: JSON.stringify({
           ...form,
           id: form.id || undefined,
+          slug: form.slug || undefined,
+          description: desc,
+          shortDescription: desc.slice(0, 220),
+          previewImages: form.previewImages,
+          coverImage: form.previewImages[0] || "",
           tags: form.tags
             .split(",")
             .map((t) => t.trim())
@@ -194,11 +298,19 @@ export function AdminResourcesPanel({
   };
 
   const handleEdit = (item: ResourceItem) => {
+    const slideImgs = (item.previewSlides || [])
+      .map((s) => s.imageUrl)
+      .filter((u): u is string => Boolean(u));
+    const mergedImgs = Array.from(
+      new Set([...(item.coverImage ? [item.coverImage] : []), ...slideImgs])
+    );
+
     setForm({
       id: item.id,
+      slug: item.slug,
       title: item.title,
-      shortDescription: item.shortDescription,
-      description: item.description,
+      shortDescription: item.shortDescription || "",
+      description: item.description || item.shortDescription || "",
       level: item.level,
       kind: item.kind,
       formats: item.formats,
@@ -214,7 +326,8 @@ export function AdminResourcesPanel({
       slideCount: item.slideCount || 30,
       fileSize: item.fileSize,
       coverTheme: item.coverTheme,
-      coverImage: item.coverImage || "",
+      coverImage: mergedImgs[0] || "",
+      previewImages: mergedImgs,
       filePath: item.filePath || "",
       featured: Boolean(item.featured),
     });
@@ -519,54 +632,142 @@ export function AdminResourcesPanel({
         </div>
 
         <textarea
-          rows={2}
-          value={form.shortDescription}
+          rows={4}
+          value={form.description}
           onChange={(e) =>
-            setForm({ ...form, shortDescription: e.target.value })
+            setForm({
+              ...form,
+              description: e.target.value,
+              shortDescription: e.target.value.slice(0, 220),
+            })
           }
-          placeholder="Mô tả ngắn gọn nội dung học liệu..."
-          className="w-full rounded-xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+          placeholder="Mô tả nội dung học liệu..."
+          className="w-full rounded-xl bg-slate-50 p-3 text-xs leading-relaxed ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
 
         <div className="grid grid-cols-2 gap-2.5">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-3 text-center hover:bg-blue-50">
-            <Upload className="h-4 w-4 text-blue-600" />
+          <label className="flex min-h-[68px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-3 text-center transition hover:bg-blue-50">
+            <Images className="h-4 w-4 text-blue-600" />
             <span className="mt-1 text-[11px] font-semibold text-slate-700">
               {uploadingCover
-                ? "Đang tải..."
-                : form.coverImage
-                ? "Ảnh bìa ✓"
-                : "Tải ảnh bìa"}
+                ? `Đang tải ${uploadProgress}...`
+                : form.previewImages.length > 0
+                  ? `Thêm ảnh (${form.previewImages.length} ảnh ✓)`
+                  : "Tải ảnh bìa / slide"}
+            </span>
+            <span className="text-[10px] text-slate-400">
+              Chọn 1 hoặc nhiều ảnh
             </span>
             <input
               type="file"
               accept="image/*"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleUploadFile(f, "preview");
+                if (e.target.files && e.target.files.length > 0) {
+                  void handleUploadPreviewFiles(e.target.files);
+                }
+                e.currentTarget.value = "";
               }}
             />
           </label>
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-3 text-center hover:bg-emerald-50">
+          <label className="flex min-h-[68px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-3 text-center transition hover:bg-emerald-50">
             <Upload className="h-4 w-4 text-emerald-600" />
             <span className="mt-1 text-[11px] font-semibold text-slate-700">
               {uploadingSource
                 ? "Đang tải..."
                 : form.filePath
-                ? "File gốc ✓"
-                : "Tải file gốc"}
+                  ? "File gốc ✓"
+                  : "Tải file gốc"}
+            </span>
+            <span className="text-[10px] text-slate-400">
+              PPTX, DOCX, PDF, ZIP
             </span>
             <input
               type="file"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) handleUploadFile(f, "source");
+                if (f) void handleUploadSourceFile(f);
+                e.currentTarget.value = "";
               }}
             />
           </label>
         </div>
+
+        {/* Multi-image preview gallery manager */}
+        {form.previewImages.length > 0 && (
+          <div className="rounded-2xl bg-slate-50/90 p-3 ring-1 ring-slate-900/5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Ảnh xem trước (
+                <span className="font-mono tabular-nums font-bold text-blue-700">
+                  {form.previewImages.length}
+                </span>
+                ) · Ảnh đầu làm bìa
+              </span>
+              {form.previewImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={clearAllPreviewImages}
+                  className="text-[11px] font-semibold text-rose-600 hover:underline"
+                >
+                  Xóa tất cả
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {form.previewImages.map((url, idx) => (
+                <div
+                  key={url}
+                  className={cn(
+                    "group relative aspect-video overflow-hidden rounded-xl bg-white",
+                    idx === 0
+                      ? "ring-2 ring-blue-600"
+                      : "ring-1 ring-slate-200"
+                  )}
+                >
+                  <img
+                    src={url}
+                    alt={`Ảnh xem trước ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+
+                  <span
+                    className={cn(
+                      "absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs",
+                      idx === 0
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-900/70 font-mono text-white tabular-nums"
+                    )}
+                  >
+                    {idx === 0 ? "Ảnh bìa" : `#${idx + 1}`}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => removePreviewImage(url)}
+                    aria-label="Xóa ảnh"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-lg bg-slate-900/70 text-white transition hover:bg-rose-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+
+                  {idx > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => makeCoverImage(url)}
+                      className="absolute bottom-1 left-1 rounded-md bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-blue-700 shadow-xs ring-1 ring-blue-500/20 transition hover:bg-blue-600 hover:text-white"
+                    >
+                      Đặt bìa
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
           <input
@@ -656,6 +857,17 @@ export function AdminResourcesPanel({
                       Có file gốc
                     </span>
                   )}
+                  {(() => {
+                    const imgCount =
+                      (item.previewSlides || []).filter((s) =>
+                        Boolean(s.imageUrl)
+                      ).length || (item.coverImage ? 1 : 0);
+                    return imgCount > 0 ? (
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-700 tabular-nums">
+                        {imgCount} ảnh
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
                 <h3 className="mt-1 text-sm font-bold text-slate-900 line-clamp-1">
                   {item.title}

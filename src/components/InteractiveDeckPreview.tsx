@@ -25,14 +25,22 @@ export function InteractiveDeckPreview({ resource }: InteractiveDeckPreviewProps
   const goNext = () => setIndex((i) => (i < slides.length - 1 ? i + 1 : 0));
 
   useEffect(() => {
+    setIndex(0);
+  }, [resource.id]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") goPrev();
-      if (e.key === "ArrowRight") goNext();
+      if (e.key === "ArrowLeft") {
+        setIndex((i) => (i > 0 ? i - 1 : slides.length - 1));
+      }
+      if (e.key === "ArrowRight") {
+        setIndex((i) => (i < slides.length - 1 ? i + 1 : 0));
+      }
       if (e.key === "Escape") setFullscreen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [slides.length]);
 
   const current = slides[index] || slides[0];
   if (!current) return null;
