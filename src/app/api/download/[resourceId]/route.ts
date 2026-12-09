@@ -87,7 +87,9 @@ export async function GET(
     `Phân khu     : ${
       resource.level === "thpt"
         ? `THPT – Bộ sách Kết nối tri thức (Lớp ${resource.grade} · ${resource.subjectName})`
-        : "Kho Slide Đại học"
+        : resource.level === "khac"
+          ? `Kho Slide & Tài liệu Khác (${resource.styleTag || "Tổng hợp"})`
+          : "Kho Slide Đại học"
     }`,
     `Định dạng    : ${resource.formats.join(", ")}`,
     `Quy cách     : ${

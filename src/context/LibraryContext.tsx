@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase";
 import type {
+  LevelKey,
   OrderRecord,
   ResourceItem,
   SessionUser,
@@ -22,7 +23,7 @@ export interface OwnedResourceEntry {
   resourceId: string;
   slug: string;
   title: string;
-  level: "thpt" | "dai-hoc";
+  level: LevelKey;
   kind: ResourceItem["kind"];
   formats: ResourceItem["formats"];
   orderCode?: number;

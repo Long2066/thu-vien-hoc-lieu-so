@@ -56,6 +56,7 @@ export function AdminOverviewPanel({
   void _googleOAuthConfigured;
   const thptCount = resources.filter((r) => r.level === "thpt").length;
   const uniCount = resources.filter((r) => r.level === "dai-hoc").length;
+  const otherCount = resources.filter((r) => r.level === "khac").length;
   const paidOrders = orders.filter((o) => o.status === "PAID");
   const totalRevenue = paidOrders.reduce((s, o) => s + o.totalAmount, 0);
 
@@ -73,7 +74,12 @@ export function AdminOverviewPanel({
           count,
         }))
       : subjects.slice(0, 6).map((s) => ({ name: s.name, count: 0 }));
-  const maxBar = Math.max(1, ...subjectBars.map((b) => b.count), uniCount);
+  const maxBar = Math.max(
+    1,
+    ...subjectBars.map((b) => b.count),
+    uniCount,
+    otherCount
+  );
 
   return (
     <div className="space-y-6">
@@ -102,7 +108,7 @@ export function AdminOverviewPanel({
             {resources.length}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            {thptCount} THPT KNTT · {uniCount} Slide ĐH
+            {thptCount} THPT · {uniCount} Đại học · {otherCount} Khác
           </p>
         </div>
 
@@ -157,6 +163,22 @@ export function AdminOverviewPanel({
               </div>
               <span className="w-8 text-right font-mono font-bold text-slate-800">
                 {uniCount}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <span className="w-28 shrink-0 font-semibold text-emerald-700">
+                Mục Khác
+              </span>
+              <div className="flex-1 h-3 rounded-full bg-emerald-50 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                  style={{
+                    width: `${otherCount > 0 ? Math.max(8, (otherCount / maxBar) * 100) : 0}%`,
+                  }}
+                />
+              </div>
+              <span className="w-8 text-right font-mono font-bold text-slate-800 tabular-nums">
+                {otherCount}
               </span>
             </div>
             {subjectBars.map((b) => (
@@ -1204,7 +1226,11 @@ export function AdminRequestsPanel({
             <div>
               <div className="flex items-center gap-2">
                 <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">
-                  {r.level === "thpt" ? "THPT · KNTT" : "Slide Đại học"}
+                  {r.level === "thpt"
+                    ? "THPT · KNTT"
+                    : r.level === "dai-hoc"
+                      ? "Slide Đại học"
+                      : "Mục Khác"}
                 </span>
                 <span className="font-mono text-xs font-semibold text-slate-600">
                   {r.contact}

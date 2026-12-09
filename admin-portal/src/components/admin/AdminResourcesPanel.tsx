@@ -6,6 +6,7 @@ import {
   Edit3,
   GraduationCap,
   Images,
+  Layers,
   Plus,
   Search,
   Star,
@@ -109,6 +110,22 @@ export function AdminResourcesPanel({
     ]);
     resources
       .filter((r) => r.level === "dai-hoc")
+      .forEach((r) => {
+        if (r.styleTag) set.add(r.styleTag.trim());
+      });
+    return Array.from(set);
+  }, [resources]);
+
+  const otherStyleSuggestions = useMemo(() => {
+    const set = new Set<string>([
+      "Mẫu PPTX đa năng",
+      "Doanh nghiệp & Pitch Deck",
+      "Infographic & Biểu đồ",
+      "Sự kiện & Hội thảo",
+      "Tài liệu tổng hợp",
+    ]);
+    resources
+      .filter((r) => r.level === "khac")
       .forEach((r) => {
         if (r.styleTag) set.add(r.styleTag.trim());
       });
@@ -353,7 +370,9 @@ export function AdminResourcesPanel({
         item.subjectName ||
         subjects.find((s) => s.id === item.subjectId)?.name ||
         "Toán",
-      styleTag: item.styleTag || "Khóa luận tốt nghiệp",
+      styleTag:
+        item.styleTag ||
+        (item.level === "khac" ? "Mẫu PPTX đa năng" : "Khóa luận tốt nghiệp"),
       tags: item.tags.join(", "),
       price: item.price,
       originalPrice: item.originalPrice || 0,
@@ -382,6 +401,7 @@ export function AdminResourcesPanel({
 
   const thptCount = resources.filter((r) => r.level === "thpt").length;
   const uniCount = resources.filter((r) => r.level === "dai-hoc").length;
+  const otherCount = resources.filter((r) => r.level === "khac").length;
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -405,21 +425,21 @@ export function AdminResourcesPanel({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-blue-50/80 p-1 ring-1 ring-blue-500/10">
           <button
             type="button"
             onClick={() =>
               setForm((f) => ({ ...f, level: "thpt", coverTheme: "blue" }))
             }
             className={cn(
-              "flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition",
+              "flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition",
               form.level === "thpt"
                 ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-600"
+                : "text-slate-600 hover:text-blue-700"
             )}
           >
-            <BookMarked className="h-3.5 w-3.5" />
-            THPT (KNTT)
+            <BookMarked className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">THPT (KNTT)</span>
           </button>
           <button
             type="button"
@@ -428,18 +448,41 @@ export function AdminResourcesPanel({
                 ...f,
                 level: "dai-hoc",
                 kind: "slide",
+                styleTag:
+                  f.level === "dai-hoc" ? f.styleTag : "Khóa luận tốt nghiệp",
                 coverTheme: "indigo",
               }))
             }
             className={cn(
-              "flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition",
+              "flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition",
               form.level === "dai-hoc"
                 ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-600"
+                : "text-slate-600 hover:text-blue-700"
             )}
           >
-            <GraduationCap className="h-3.5 w-3.5" />
-            Slide Đại học
+            <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Slide Đại học</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setForm((f) => ({
+                ...f,
+                level: "khac",
+                styleTag:
+                  f.level === "khac" ? f.styleTag : "Mẫu PPTX đa năng",
+                coverTheme: "emerald",
+              }))
+            }
+            className={cn(
+              "flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition",
+              form.level === "khac"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-blue-700"
+            )}
+          >
+            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Khác</span>
           </button>
         </div>
 
@@ -455,7 +498,9 @@ export function AdminResourcesPanel({
             placeholder={
               form.level === "thpt"
                 ? "Slide Toán 12 (KNTT) – Bài 2: GTLN và GTNN"
-                : "Slide Bảo vệ Đồ án – Modern Blue"
+                : form.level === "dai-hoc"
+                  ? "Slide Bảo vệ Đồ án – Modern Blue"
+                  : "Mẫu Slide thuyết trình, Pitch Deck hoặc Tài liệu khác..."
             }
             className="min-h-[42px] w-full rounded-xl bg-slate-50 px-3.5 text-sm ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
@@ -515,7 +560,7 @@ export function AdminResourcesPanel({
               })}
             </div>
           </div>
-        ) : (
+        ) : form.level === "dai-hoc" ? (
           <div className="rounded-2xl bg-sky-50/60 p-3.5 ring-1 ring-sky-200/70 space-y-2.5">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">
               Nhóm Slide Đại học (hiển thị trực tiếp)
@@ -541,6 +586,40 @@ export function AdminResourcesPanel({
                       active
                         ? "bg-blue-600 text-white"
                         : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-blue-50 hover:text-blue-700"
+                    )}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-emerald-50/50 p-3.5 ring-1 ring-emerald-200/70 space-y-2.5">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+              Nhóm nội dung Khác (hiển thị trực tiếp)
+            </span>
+            <input
+              type="text"
+              value={form.styleTag}
+              onChange={(e) => setForm({ ...form, styleTag: e.target.value })}
+              placeholder="Nhập nhóm tùy ý: Mẫu PPTX đa năng, Pitch Deck, Tài liệu..."
+              className="min-h-[38px] w-full rounded-xl bg-white px-3 text-xs font-medium ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {otherStyleSuggestions.map((tag) => {
+                const active =
+                  form.styleTag.trim().toLowerCase() === tag.toLowerCase();
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setForm({ ...form, styleTag: tag })}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
+                      active
+                        ? "bg-emerald-600 text-white"
+                        : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-emerald-50 hover:text-emerald-700"
                     )}
                   >
                     {tag}
@@ -830,6 +909,7 @@ export function AdminResourcesPanel({
                 { k: "all", label: `Tất cả (${resources.length})` },
                 { k: "thpt", label: `THPT (${thptCount})` },
                 { k: "dai-hoc", label: `Đại học (${uniCount})` },
+                { k: "khac", label: `Khác (${otherCount})` },
                 { k: "free", label: "0đ" },
               ] as const
             ).map((tab) => (
@@ -874,12 +954,16 @@ export function AdminResourcesPanel({
                       "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
                       item.level === "thpt"
                         ? "bg-blue-50 text-blue-700"
-                        : "bg-sky-50 text-sky-700"
+                        : item.level === "dai-hoc"
+                          ? "bg-sky-50 text-sky-700"
+                          : "bg-emerald-50 text-emerald-700"
                     )}
                   >
                     {item.level === "thpt"
                       ? `THPT · Lớp ${item.grade || 12} · ${item.subjectName || "Môn chung"}`
-                      : `Đại học · ${item.styleTag || "Slide"}`}
+                      : item.level === "dai-hoc"
+                        ? `Đại học · ${item.styleTag || "Slide"}`
+                        : `Khác · ${item.styleTag || "Tài liệu"}`}
                   </span>
                   {item.featured && (
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />

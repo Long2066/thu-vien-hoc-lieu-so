@@ -29,11 +29,24 @@ export function ResourceDetailClient({
   const { user, isSaved, toggleSaved, requestDownload } = useLibrary();
   const saved = isSaved(resource.id);
 
+  const levelHref =
+    resource.level === "thpt"
+      ? "/thpt"
+      : resource.level === "khac"
+        ? "/khac"
+        : "/dai-hoc";
+  const levelLabel =
+    resource.level === "thpt"
+      ? "THPT"
+      : resource.level === "khac"
+        ? "Khác"
+        : "Slide Đại học";
+
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push(resource.level === "thpt" ? "/thpt" : "/dai-hoc");
+      router.push(levelHref);
     }
   };
 
@@ -57,13 +70,10 @@ export function ResourceDetailClient({
           Khám phá
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <Link
-          href={resource.level === "thpt" ? "/thpt" : "/dai-hoc"}
-          className="hover:text-blue-600"
-        >
-          {resource.level === "thpt" ? "THPT" : "Slide Đại học"}
+        <Link href={levelHref} className="hover:text-blue-600">
+          {levelLabel}
         </Link>
-        {resource.subjectName && (
+        {resource.subjectName ? (
           <>
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
             <span className="font-semibold text-blue-700">
@@ -71,6 +81,15 @@ export function ResourceDetailClient({
               {resource.grade ? ` · Lớp ${resource.grade}` : ""}
             </span>
           </>
+        ) : (
+          resource.styleTag && (
+            <>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
+              <span className="font-semibold text-blue-700">
+                {resource.styleTag}
+              </span>
+            </>
+          )
         )}
       </nav>
 
@@ -152,7 +171,7 @@ export function ResourceDetailClient({
                   ? `${resource.subjectName || "THPT"}${
                       resource.grade ? ` · Lớp ${resource.grade}` : ""
                     }`
-                  : resource.styleTag || "Slide Đại học"}
+                  : resource.styleTag || levelLabel}
               </span>
               <h1 className="mt-3 font-display text-xl sm:text-2xl font-bold leading-snug text-slate-900">
                 {resource.title}

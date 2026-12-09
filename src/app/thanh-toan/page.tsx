@@ -293,7 +293,12 @@ function CheckoutContent() {
               >
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#245CBA]">
-                    {item.level === "thpt" ? "THPT · KNTT" : "Slide Đại học"} ·{" "}
+                    {item.level === "thpt"
+                      ? "THPT · KNTT"
+                      : item.level === "khac"
+                        ? "Mục Khác"
+                        : "Slide Đại học"}{" "}
+                    ·{" "}
                     {item.formats.join(", ")}
                   </span>
                   <h3 className="font-display text-sm font-bold text-slate-900">

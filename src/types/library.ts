@@ -1,4 +1,4 @@
-export type LevelKey = "thpt" | "dai-hoc";
+export type LevelKey = "thpt" | "dai-hoc" | "khac";
 
 export type ResourceKind =
   | "slide"

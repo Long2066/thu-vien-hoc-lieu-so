@@ -26,7 +26,12 @@ export async function POST(req: Request) {
     }
     const created = await addResourceRequest({
       id: `req-${Date.now()}`,
-      level: level === "dai-hoc" ? "dai-hoc" : "thpt",
+      level:
+        level === "dai-hoc"
+          ? "dai-hoc"
+          : level === "khac"
+            ? "khac"
+            : "thpt",
       title: String(title).trim(),
       details: String(details || "").trim(),
       contact: String(contact).trim(),

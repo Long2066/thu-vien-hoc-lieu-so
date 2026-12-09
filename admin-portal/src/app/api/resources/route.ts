@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { readDatabase, upsertResource } from "@/lib/store";
 import { verifyAdminRequest } from "@/lib/auth";
 import { slugifyVietnamese } from "@/lib/utils";
-import type { ResourceItem, SlidePreviewFrame } from "@/types/library";
+import type {
+  LevelKey,
+  ResourceItem,
+  SlidePreviewFrame,
+} from "@/types/library";
 
 export async function GET() {
   const db = await readDatabase();
@@ -34,7 +38,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const level = body.level === "dai-hoc" ? "dai-hoc" : "thpt";
+    const level: LevelKey =
+      body.level === "dai-hoc"
+        ? "dai-hoc"
+        : body.level === "khac"
+          ? "khac"
+          : "thpt";
     const db = await readDatabase();
     const existing = db.resources.find((r) => r.id === id);
 
@@ -79,7 +88,9 @@ export async function POST(req: Request) {
     const uniqueImages = Array.from(new Set(rawImages));
     const coverImage = uniqueImages[0] || undefined;
 
-    const theme = body.coverTheme || (level === "thpt" ? "blue" : "indigo");
+    const theme =
+      body.coverTheme ||
+      (level === "thpt" ? "blue" : level === "dai-hoc" ? "indigo" : "emerald");
 
     let previewSlides: SlidePreviewFrame[];
     if (uniqueImages.length > 0) {
@@ -91,7 +102,9 @@ export async function POST(req: Request) {
         tag:
           level === "thpt"
             ? `${(subjectName || "THPT").toUpperCase()} · LỚP ${body.grade || 12}`
-            : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · TRANG ${idx + 1}/${uniqueImages.length}`,
+            : level === "dai-hoc"
+              ? `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · TRANG ${idx + 1}/${uniqueImages.length}`
+              : `${(body.styleTag || "TÀI LIỆU KHÁC").toUpperCase()} · TRANG ${idx + 1}/${uniqueImages.length}`,
         title: idx === 0 ? title : `${title} — Trang ${idx + 1}`,
         subtitle:
           idx === 0
@@ -120,7 +133,9 @@ export async function POST(req: Request) {
           tag:
             level === "thpt"
               ? `${(subjectName || "THPT").toUpperCase()} · LỚP ${body.grade || 12}`
-              : `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · 16:9 HD`,
+              : level === "dai-hoc"
+                ? `${(body.styleTag || "SLIDE ĐẠI HỌC").toUpperCase()} · 16:9 HD`
+                : `${(body.styleTag || "TÀI LIỆU KHÁC").toUpperCase()} · 16:9 HD`,
           title,
           subtitle:
             shortDesc ||
@@ -154,7 +169,12 @@ export async function POST(req: Request) {
       chapterName: undefined,
       lessonId: undefined,
       lessonName: undefined,
-      styleTag: level === "dai-hoc" ? body.styleTag || "Học thuật" : undefined,
+      styleTag:
+        level === "dai-hoc"
+          ? String(body.styleTag || "").trim() || "Học thuật"
+          : level === "khac"
+            ? String(body.styleTag || "").trim() || "Tài liệu khác"
+            : undefined,
       tags: Array.isArray(body.tags)
         ? body.tags
         : String(body.tags || "")
