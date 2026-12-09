@@ -199,6 +199,10 @@ export function ResourceDetailClient({
                 </button>
               )}
 
+              <p className="text-center font-mono text-xs font-medium text-slate-500 tabular-nums">
+                {(resource.downloads || 0).toLocaleString("vi-VN")} lượt tải về
+              </p>
+
               <button
                 type="button"
                 onClick={() => toggleSaved(resource.id, resource.title)}

@@ -51,10 +51,11 @@ export function QuickDownloadModal() {
 
       // Trigger immediate file download
       window.location.href = data.downloadUrl;
-      // Refresh header wallet balance & history
+      // Refresh header wallet balance, history & download count
       setTimeout(() => {
         void refreshSession();
-      }, 600);
+        router.refresh();
+      }, 700);
     } catch {
       pushToast({
         title: "Lỗi kết nối máy chủ",

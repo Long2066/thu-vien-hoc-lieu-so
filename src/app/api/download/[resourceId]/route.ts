@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import {
   consumeDownloadPass,
+  incrementResourceDownloads,
   PRIVATE_STORAGE_DIR,
   readDatabase,
 } from "@/lib/store";
@@ -52,6 +53,8 @@ export async function GET(
       return NextResponse.json({ error: pass.reason }, { status: 403 });
     }
     usedOrderCode = pass.orderCode;
+  } else {
+    await incrementResourceDownloads(resource.id);
   }
 
   // Stream real uploaded file from storage/private

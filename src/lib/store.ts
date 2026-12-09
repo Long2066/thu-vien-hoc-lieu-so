@@ -824,3 +824,15 @@ export async function consumeDownloadPass(input: {
       "Lượt tải này đã được sử dụng hoặc chưa thanh toán. Vui lòng thanh toán lượt tải mới.",
   };
 }
+
+export async function incrementResourceDownloads(
+  resourceId: string
+): Promise<void> {
+  const db = await readDatabase();
+  const res = db.resources.find(
+    (r) => r.id === resourceId || r.slug === resourceId
+  );
+  if (!res) return;
+  res.downloads = (res.downloads || 0) + 1;
+  await writeDatabase(db);
+}

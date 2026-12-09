@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase";
 import type {
@@ -76,6 +77,7 @@ const OWNED_KEY = "hls_owned_v1";
 const ORDERS_KEY = "hls_orders_v1";
 
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [googleOAuthConfigured, setGoogleOAuthConfigured] = useState(false);
@@ -372,12 +374,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             variant: "success",
           });
           window.location.href = `/api/download/${encodeURIComponent(item.id)}`;
+          setTimeout(() => {
+            router.refresh();
+          }, 900);
           return;
         }
         setDownloadTarget(item);
       }, "Đăng nhập bằng Google hoặc Email để tải học liệu.");
     },
-    [pushToast, requireAuth]
+    [pushToast, requireAuth, router]
   );
 
   return (
