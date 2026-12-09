@@ -8,7 +8,6 @@ export const SESSION_COOKIE_NAME = "hls_admin_session";
 function getAuthSecret(): string {
   return (
     process.env.AUTH_SECRET ||
-    process.env.ADMIN_PASSCODE ||
     "hls-local-dev-secret-change-in-prod-2026"
   );
 }
@@ -82,7 +81,11 @@ export function verifySessionToken(token?: string | null): SessionUser | null {
 export async function getServerSession(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+  const user = verifySessionToken(token);
+  if (!user || user.role !== "ADMIN" || !isAdminEmail(user.email)) {
+    return null;
+  }
+  return user;
 }
 
 function isSecureCookie(): boolean {
@@ -127,16 +130,14 @@ export function isGoogleOAuthConfigured(): boolean {
   return classicConfigured || isFirebaseConfigured();
 }
 
+export function getAllowedAdminEmail(): string {
+  return (process.env.ADMIN_LOGIN_EMAIL || "longk2tha@gmail.com")
+    .trim()
+    .toLowerCase();
+}
+
 export function isAdminEmail(email: string): boolean {
-  const normalized = email.trim().toLowerCase();
-  const list = (
-    process.env.ADMIN_EMAILS ||
-    "admin@hoclieuso.vn,longcdlmbtn2023@gmail.com,longk2tha123@gmail.com"
-  )
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(normalized);
+  return email.trim().toLowerCase() === getAllowedAdminEmail();
 }
 
 export interface VerifiedFirebaseUser {
@@ -181,17 +182,10 @@ export async function verifyFirebaseIdToken(
   }
 }
 
-export async function verifyAdminRequest(req?: Request): Promise<boolean> {
-  // 1. Check signed session cookie for ADMIN role
+export async function verifyAdminRequest(_req?: Request): Promise<boolean> {
+  void _req;
   const session = await getServerSession();
-  if (session && session.role === "ADMIN") {
-    return true;
-  }
-  // 2. Fallback check header passcode for compatibility
-  if (req) {
-    const expected = process.env.ADMIN_PASSCODE || "admin123";
-    const provided = req.headers.get("x-admin-passcode") || "";
-    if (provided && provided === expected) return true;
-  }
-  return false;
+  return Boolean(
+    session && session.role === "ADMIN" && isAdminEmail(session.email)
+  );
 }

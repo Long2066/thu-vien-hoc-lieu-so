@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { findUserByEmail, touchUserLastLogin } from "@/lib/store";
-import { setSessionCookie, verifyPassword } from "@/lib/auth";
+import {
+  getAllowedAdminEmail,
+  setSessionCookie,
+  verifyPassword,
+} from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
@@ -15,43 +19,44 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await findUserByEmail(email);
-    if (!user) {
+    const allowedEmail = getAllowedAdminEmail();
+    if (email !== allowedEmail) {
       return NextResponse.json(
-        { error: "Tài khoản không tồn tại. Vui lòng kiểm tra lại email." },
+        { error: "Tài khoản hoặc mật khẩu quản trị không chính xác." },
         { status: 401 }
       );
     }
 
-    if (user.blocked) {
-      return NextResponse.json(
-        { error: "Tài khoản này đang bị tạm khóa. Vui lòng liên hệ hỗ trợ." },
-        { status: 403 }
-      );
-    }
+    const envHash = (process.env.ADMIN_LOGIN_PASSWORD_HASH || "").trim();
+    const dbUser = await findUserByEmail(allowedEmail);
 
-    if (user.provider === "google" && !user.passwordHash) {
-      return NextResponse.json(
-        { error: "Email này đăng ký bằng Google. Hãy chọn Tiếp tục với Google." },
-        { status: 400 }
-      );
-    }
+    const passwordOk = envHash
+      ? verifyPassword(password, envHash)
+      : Boolean(
+          dbUser &&
+            !dbUser.blocked &&
+            dbUser.role === "ADMIN" &&
+            verifyPassword(password, dbUser.passwordHash)
+        );
 
-    if (!verifyPassword(password, user.passwordHash)) {
+    if (!passwordOk) {
       return NextResponse.json(
-        { error: "Mật khẩu chưa chính xác." },
+        { error: "Tài khoản hoặc mật khẩu quản trị không chính xác." },
         { status: 401 }
       );
     }
 
-    await touchUserLastLogin(user.id);
+    if (dbUser) {
+      await touchUserLastLogin(dbUser.id);
+    }
+
     const sessionUser = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      avatar: user.avatar,
-      provider: user.provider,
-      role: user.role,
+      id: dbUser?.id || "usr-sole-admin",
+      name: dbUser?.name || "Quản trị viên",
+      email: allowedEmail,
+      avatar: dbUser?.avatar,
+      provider: "email" as const,
+      role: "ADMIN" as const,
     };
     await setSessionCookie(sessionUser);
 

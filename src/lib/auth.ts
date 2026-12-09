@@ -129,8 +129,9 @@ export function isGoogleOAuthConfigured(): boolean {
 export function isAdminEmail(email: string): boolean {
   const normalized = email.trim().toLowerCase();
   const list = (
+    process.env.ADMIN_LOGIN_EMAIL ||
     process.env.ADMIN_EMAILS ||
-    "admin@hoclieuso.vn,longcdlmbtn2023@gmail.com,longk2tha123@gmail.com"
+    "longk2tha@gmail.com"
   )
     .split(",")
     .map((e) => e.trim().toLowerCase())
@@ -262,17 +263,10 @@ export async function verifyEmailViaFirebaseAuth(input: {
   }
 }
 
-export async function verifyAdminRequest(req?: Request): Promise<boolean> {
-  // 1. Check signed session cookie for ADMIN role
+export async function verifyAdminRequest(_req?: Request): Promise<boolean> {
+  void _req;
   const session = await getServerSession();
-  if (session && session.role === "ADMIN") {
-    return true;
-  }
-  // 2. Fallback check header passcode for compatibility
-  if (req) {
-    const expected = process.env.ADMIN_PASSCODE || "admin123";
-    const provided = req.headers.get("x-admin-passcode") || "";
-    if (provided && provided === expected) return true;
-  }
-  return false;
+  return Boolean(
+    session && session.role === "ADMIN" && isAdminEmail(session.email)
+  );
 }

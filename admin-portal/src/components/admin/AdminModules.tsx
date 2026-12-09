@@ -14,7 +14,6 @@ import {
   Receipt,
   Save,
   Shield,
-  ShieldOff,
   Tag,
   Trash2,
   Users,
@@ -44,7 +43,7 @@ export function AdminOverviewPanel({
   users,
   requests,
   payosConfigured,
-  googleOAuthConfigured,
+  googleOAuthConfigured: _googleOAuthConfigured,
 }: {
   resources: ResourceItem[];
   subjects: ThptSubject[];
@@ -54,6 +53,7 @@ export function AdminOverviewPanel({
   payosConfigured: boolean;
   googleOAuthConfigured: boolean;
 }) {
+  void _googleOAuthConfigured;
   const thptCount = resources.filter((r) => r.level === "thpt").length;
   const uniCount = resources.filter((r) => r.level === "dai-hoc").length;
   const paidOrders = orders.filter((o) => o.status === "PAID");
@@ -177,18 +177,11 @@ export function AdminOverviewPanel({
             </h2>
             <div className="flex items-center justify-between rounded-2xl bg-blue-50/50 p-3.5 ring-1 ring-blue-500/10">
               <div>
-                <p className="text-xs font-bold text-slate-900">Google OAuth 2.0</p>
-                <p className="text-[11px] text-slate-500">Đăng nhập / Đăng ký Google</p>
+                <p className="text-xs font-bold text-slate-900">Bảo mật Cổng Quản trị</p>
+                <p className="text-[11px] text-slate-500">Khóa cố định 1 tài khoản duy nhất</p>
               </div>
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-[11px] font-bold",
-                  googleOAuthConfigured
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-amber-100 text-amber-800"
-                )}
-              >
-                {googleOAuthConfigured ? "LIVE" : "Demo"}
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                ĐÃ KHÓA
               </span>
             </div>
 
@@ -974,37 +967,18 @@ export function AdminUsersPanel({
                           <Wallet className="h-3.5 w-3.5" />
                           Ví
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateUser(u.id, {
-                              role: u.role === "ADMIN" ? "USER" : "ADMIN",
-                            })
-                          }
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]"
-                        >
-                          {u.role === "ADMIN" ? (
-                            <>
-                              <ShieldOff className="h-3.5 w-3.5" />
-                              Gỡ Admin
-                            </>
-                          ) : (
-                            <>
-                              <Shield className="h-3.5 w-3.5" />
-                              Cấp Admin
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateUser(u.id, { blocked: !u.blocked })
-                          }
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
-                        >
-                          <Ban className="h-3.5 w-3.5" />
-                          {u.blocked ? "Mở khóa" : "Khóa"}
-                        </button>
+                        {u.role !== "ADMIN" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateUser(u.id, { blocked: !u.blocked })
+                            }
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
+                          >
+                            <Ban className="h-3.5 w-3.5" />
+                            {u.blocked ? "Mở khóa" : "Khóa"}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1262,7 +1236,7 @@ export function AdminRequestsPanel({
 export function AdminSettingsPanel({
   siteConfig,
   payosConfigured,
-  googleOAuthConfigured,
+  googleOAuthConfigured: _googleOAuthConfigured,
   adminHeaders,
   onRefresh,
 }: {
@@ -1272,6 +1246,7 @@ export function AdminSettingsPanel({
   adminHeaders: Record<string, string>;
   onRefresh: () => Promise<void>;
 }) {
+  void _googleOAuthConfigured;
   const { pushToast } = useLibrary();
   const [cfg, setCfg] = useState<SiteConfig>(siteConfig);
   const [saving, setSaving] = useState(false);
@@ -1367,45 +1342,22 @@ export function AdminSettingsPanel({
       </form>
 
       <div className="xl:col-span-7 space-y-4">
-        {/* Google OAuth 2.0 Setup Card */}
+        {/* Admin Security Status Card */}
         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-blue-900/[0.07] space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-blue-600" />
               <h3 className="font-display text-sm font-bold text-slate-900">
-                Kết nối Google OAuth 2.0 (Đăng nhập bằng Gmail)
+                Bảo mật Cổng Quản trị
               </h3>
             </div>
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                googleOAuthConfigured
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-amber-100 text-amber-800"
-              )}
-            >
-              {googleOAuthConfigured ? "Đang chạy LIVE" : "Đang chạy Demo"}
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+              1 Tài khoản duy nhất
             </span>
           </div>
-          <p className="text-xs text-slate-500">
-            Tạo OAuth Client ID tại Google Cloud Console, dán Redirect URI bên dưới và điền{" "}
-            <code className="font-mono text-slate-700">GOOGLE_CLIENT_ID</code>,{" "}
-            <code className="font-mono text-slate-700">GOOGLE_CLIENT_SECRET</code> vào{" "}
-            <code className="font-mono text-slate-700">.env.local</code>.
+          <p className="text-xs leading-relaxed text-slate-500">
+            Cổng Quản trị chỉ chấp nhận đăng nhập bằng tài khoản &amp; mật khẩu quản trị cố định (<code className="font-mono text-slate-700">ADMIN_LOGIN_EMAIL</code> / <code className="font-mono text-slate-700">ADMIN_LOGIN_PASSWORD_HASH</code>). Đã vô hiệu hóa toàn bộ đăng nhập Google, mã dự phòng và cấp quyền phụ.
           </p>
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200">
-            <code className="truncate font-mono text-xs text-slate-800">
-              /api/auth/google/callback
-            </code>
-            <button
-              type="button"
-              onClick={() => copyUrl("google", "/api/auth/google/callback")}
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-blue-600"
-            >
-              {copiedKey === "google" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedKey === "google" ? "Đã chép" : "Chép URI"}
-            </button>
-          </div>
         </div>
 
         {/* PayOS Setup Card */}

@@ -91,30 +91,7 @@ async function ensureDirectories() {
 }
 
 function buildDefaultUsers(): UserRecord[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      id: "usr-admin-1",
-      name: "Quản trị viên",
-      email: "admin@hoclieuso.vn",
-      provider: "email",
-      passwordHash: hashPassword(process.env.ADMIN_PASSCODE || "admin123"),
-      role: "ADMIN",
-      blocked: false,
-      createdAt: "2026-11-01T08:00:00Z",
-      lastLoginAt: now,
-    },
-    {
-      id: "usr-google-demo-1",
-      name: "Nguyễn Minh Anh",
-      email: "minhanh.gv@gmail.com",
-      provider: "google",
-      role: "USER",
-      blocked: false,
-      createdAt: "2026-11-18T10:15:00Z",
-      lastLoginAt: "2026-12-06T09:20:00Z",
-    },
-  ];
+  return [];
 }
 
 export async function readDatabase(): Promise<LibraryDatabase> {
